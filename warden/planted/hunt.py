@@ -57,7 +57,10 @@ def hunt(config: Config, bug: Bug, planted: Path, clean: Path, inputs: Path, cpu
             variant="plain", args=(*settings.args, "-i", str(inputs)), directory=home, cpu=cpu, memory_max=config.memory_max,
             max_seconds=int(seconds) + 120,
             # An input may meet the bug at once. That counts.
-            environment=settings.environment | {"AFL_CRASHING_SEEDS_AS_NEW_CRASH": "1"}))
+            environment=settings.environment | {
+                "AFL_CRASHING_SEEDS_AS_NEW_CRASH": "1",
+                # It may also make one hang, and afl-fuzz would not start.
+                "AFL_IGNORE_SEED_PROBLEMS": "1"}))
         while True:
             # Before looking for crashes, so that the last ones are seen too.
             over = time.time() - began > seconds

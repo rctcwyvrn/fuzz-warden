@@ -22,4 +22,4 @@ detail is the crash, or why nothing counted
 
 ## Implementation
 
-It does not stop at the first crash, since one mistake can show in several checks, and only one is being tested. That the input passes on the clean build shows that the bug causes the failure, and not a real one that looks alike. An input that fails from the start counts as a crash, which AFL++ would skip by default. The directory stays afterwards, for looking at what was missed.
+It does not stop at the first crash, since one mistake can show in several checks, and only one is being tested. That the input passes on the clean build shows that the bug causes the failure, and not a real one that looks alike. An input that fails from the start counts as a crash, which AFL++ would skip by default. One that hangs from the start is left out, or AFL++ would not run at all. The directory stays afterwards, for looking at what was missed.
