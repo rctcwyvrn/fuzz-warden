@@ -1,4 +1,4 @@
-"""python -m warden [--config FILE] build|daemon|status|drain|resume"""
+"""python -m warden [--config FILE] build|verify|planted|daemon|status|drain|resume|soak"""
 
 import argparse
 import os
@@ -6,6 +6,7 @@ from pathlib import Path
 
 from warden.build.build import build
 from warden.cli.drain import drain, resume
+from warden.cli.planted import planted
 from warden.cli.status import status
 from warden.cli.verify import verify
 from warden.config import load
@@ -24,6 +25,10 @@ def main() -> None:
     v = commands.add_parser("verify", help="start every target once, until it is seen to work")
     v.add_argument("package", nargs="*")
     v.add_argument("--variant", default="plain")
+    p = commands.add_parser("planted", help="show that each check notices the bug planted for it")
+    p.add_argument("bug", nargs="*", help="PACKAGE or PACKAGE/BUG; all by default")
+    p.add_argument("--revision", default="main")
+    p.add_argument("--seconds", type=float, default=120, help="for each bug")
     d = commands.add_parser("daemon", help="run fuzzers until stopped")
     d.add_argument("--hours", type=float)
     commands.add_parser("status", help="what runs now")
@@ -42,6 +47,8 @@ def main() -> None:
                 print(package, build(conn, config, package, args.revision))
         case "verify":
             raise SystemExit(0 if verify(config, args.package, args.variant) else 1)
+        case "planted":
+            raise SystemExit(0 if planted(config, args.bug, args.revision, args.seconds) else 1)
         case "daemon":
             run(config, hours=args.hours)
         case "status":

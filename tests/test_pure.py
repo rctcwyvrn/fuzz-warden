@@ -6,6 +6,7 @@ import pytest
 from warden.build.build import commit_of
 from warden.campaign.stats import read_stats
 from warden.config import load
+from warden.planted.bug import parse
 from warden.rotation.score import OVERDUE, History, score
 from warden.target.discover import discover
 from warden.target.identity import keys, test_name as name_of
@@ -79,3 +80,13 @@ def test_config_and_commit():
     assert config.packages["h2"].args == ("-t", "200")
     here = subprocess.run(["git", "-C", config.source, "rev-parse", "main"], capture_output=True, text=True, check=True)
     assert commit_of(config.source, "main") == here.stdout.strip()
+
+
+def test_planted_header():
+    diff = "\n--- a/x.ml\n+++ b/x.ml\n+Target: not this\n"
+    bug = parse("p", "b", "Wrong.\n\nTarget: d/x.ml/a test\nMessage: lost.*\\(call\n" + diff)
+    assert bug.key == "p/d/x.ml/a test"
+    assert bug.message.search("is lost\n (call 1)") and not bug.message.search("lost")
+    for header in ("Target: a\n", "Message: a\n", "Target: a\nTarget: b\nMessage: c\n"):
+        with pytest.raises(ValueError):
+            parse("p", "b", header + diff)
