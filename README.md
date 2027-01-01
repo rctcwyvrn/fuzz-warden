@@ -26,4 +26,6 @@ Fuzzers are systemd user units, so they end when the user logs out, unless linge
 
 ## Licence
 
-MIT, see `LICENSE`.
+Copyright (C) 2026 lily. Licensed under the Fuzz Around and Find Out License, version 1: see `LICENSE`. It is
+version 3 of the GPL with one more rule, that the software is for Good, not Evil. So it is copyleft, but not
+open source by the usual definition, and not compatible with the GPL.
