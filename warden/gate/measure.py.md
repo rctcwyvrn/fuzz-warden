@@ -8,7 +8,7 @@ Three numbers that can be compared between two versions of a harness: speed, whi
 @dataclass(frozen=True)
 class Measurement: speed: float; branches: frozenset[str]; errors: dict[str, Path]
 def branches_in(lcov: str, leave_out: set[str]) -> frozenset[str]
-def covered(store_path: Path, target: Target, campaign: Path) -> frozenset[str]
+def coverage(store_path: Path, target: Target, campaign: Path) -> str
 def measure(config, package: str, target: Target, store_path: Path, home: Path, cpu: int, seconds: float) -> Measurement
 ```
 

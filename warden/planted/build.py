@@ -1,8 +1,8 @@
 """Builds a package with and without its planted bugs."""
 
-import subprocess
 from pathlib import Path
 
+from warden.build.nix import nix
 from warden.config import Config
 from warden.planted.bug import Bug
 
@@ -15,13 +15,11 @@ def build_all(config: Config, commit: str, found: list[Bug], roots: Path | None 
     roots = roots or config.state / "planted" / "roots"
     roots.mkdir(parents=True, exist_ok=True)
     # Together first, several at once. What fails is reported one by one below.
-    subprocess.run(["nix", "build", "--no-link", "--keep-going", "--max-jobs", "3", "--cores", "2",
-                    *(f"{flake}#{attribute}" for attribute in names.values())],
-                   check=False, capture_output=True)
+    nix("build", "--no-link", "--keep-going", "--max-jobs", "3", "--cores", "2",
+        *(f"{flake}#{attribute}" for attribute in names.values()))
     built = {}
     for name, attribute in names.items():
         root = roots / name.replace("/", "--")
-        done = subprocess.run(["nix", "build", f"{flake}#{attribute}", "--out-link", root],
-                              check=False, capture_output=True)
+        done = nix("build", f"{flake}#{attribute}", "--out-link", root)
         built[name] = root.resolve() if done.returncode == 0 else None
     return built

@@ -4,6 +4,7 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
+from warden.build.nix import nix
 from warden.build.register import register
 from warden.config import Config
 
@@ -21,10 +22,8 @@ def build(conn: sqlite3.Connection, config: Config, package: str, revision: str)
     roots = config.state / "roots"
     roots.mkdir(parents=True, exist_ok=True)
     root = roots / f"{package}-{commit[:12]}"
-    subprocess.run(
-        ["nix", "build", f"git+file://{config.source}?rev={commit}#{package}",
-         "--out-link", root, "--max-jobs", "1"],
-        check=True,
-    )
+    done = nix("build", f"git+file://{config.source}?rev={commit}#{package}", "--out-link", root, "--max-jobs", "1")
+    if done.returncode:
+        raise SystemExit(f"{package} does not build:\n{done.stderr[-4000:]}")
     register(conn, package, commit, root.resolve())
     return root.resolve()

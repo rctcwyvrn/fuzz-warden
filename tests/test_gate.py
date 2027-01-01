@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from warden.build import nix as running
 from warden.campaign.cores import Cores
 from warden.campaign.short import short
 from warden.gate.affected import affected
@@ -178,3 +179,15 @@ def test_short_has_the_last_stats(box, package):
     target = discover("jsonaf", package)[0]
     stats = short(box.config, "jsonaf", target, package, box.config.state / "s", box.config.cores[0], 16)
     assert int(stats["run_time"]) >= 13
+
+
+def test_nix_is_busy(monkeypatch):
+    def answers(*errors):
+        left = [subprocess.CompletedProcess([], int(bool(e)), "", e) for e in errors]
+        monkeypatch.setattr(running.subprocess, "run", lambda *_, **__: left.pop(0))
+        return left
+    monkeypatch.setattr(running.time, "sleep", lambda _: None)
+    busy = "error: SQLite database '/x' is busy"
+    assert answers(busy, busy, "") and running.nix("build").returncode == 0
+    left = answers("error: a type", "")
+    assert running.nix("build").returncode == 1 and len(left) == 1

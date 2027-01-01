@@ -36,6 +36,8 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     verify [PACKAGE...] [--variant V]        # start each target until it is seen to work
     planted [PACKAGE | PACKAGE/BUG ...] [--seconds S]   # show that checks notice the bugs planted for them
     gate HEAD [--base B]                     # may this change to the harnesses be merged? Merges nothing
+    job PACKAGE SUBJECT GOAL EVIDENCE        # add a job for the agent
+    agent [--once]                           # work on the jobs; merges nothing yet
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
     status                                   # asks systemd and /proc, not only the store
@@ -82,8 +84,9 @@ Units end when the user logs out, unless lingering is on: `loginctl enable-linge
 ## The agent loop, in progress
 
 An agent will change the harnesses by itself. What exists so far: a list of jobs (`work/`), headless Claude sessions
-(`agent/`), the gate (`gate/`, `warden gate HEAD`) and the agent's directory (`develop/`). Still missing are its
-tools and brief, the review, merging, and the planner.
+(`agent/`), the gate (`gate/`, `warden gate HEAD`), and the harness developer with its tools and brief (`develop/`).
+`warden agent --once` gives it the next job and judges the result. Still missing are the review, merging, and the
+planner. `develop/brief.md` tells the agent what the gate asks: change both together.
 
 - **A session has no shell.** It has file tools for one directory, and tools of ours from `agent/serve.py`, each of
   which does one thing. Do not add one that runs a command it is given.

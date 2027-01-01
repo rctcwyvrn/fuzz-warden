@@ -5,12 +5,13 @@ name: command
 What a session may do is decided here, by what it is given: file tools for its own directory, and warden's tools. It has no shell.
 
 ```py-sig
-def command(agent: Agent, *, system: Path, servers: Path, schema: dict, tools: Sequence[str], writes: bool, program: str = "claude") -> list[str]
+def command(agent: Agent, *, system: Path, servers: Path, schema: dict, tools: Sequence[str], writes: bool, also: Sequence[Path] = (), program: str = "claude") -> list[str]
 ```
 
 ```requires
 system: a file with the system prompt
 servers: a file with the MCP configuration, whose only server is "warden"
+also: directories besides the one it starts in; with writes, it can change these too
 ```
 
 ```ensures

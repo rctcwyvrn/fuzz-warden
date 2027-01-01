@@ -1,10 +1,11 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|daemon|crashes|status|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|agent|daemon|crashes|status|drain|resume|soak"""
 
 import argparse
 import os
 from pathlib import Path
 
 from warden.build.build import build
+from warden.cli.agent import add_job, agent
 from warden.cli.crashes import crashes
 from warden.cli.drain import drain, resume
 from warden.cli.gate import gate
@@ -36,6 +37,11 @@ def main() -> None:
     g.add_argument("--base", default="main")
     g.add_argument("--compare-seconds", type=float, default=60, help="for each of four runs of a target")
     g.add_argument("--hunt-seconds", type=float, default=300, help="for each planted bug")
+    j = commands.add_parser("job", help="add a job for the agent")
+    for name in ("package", "subject", "goal", "evidence"):
+        j.add_argument(name)
+    a = commands.add_parser("agent", help="work on the jobs, and judge what comes of it")
+    a.add_argument("--once", action="store_true")
     d = commands.add_parser("daemon", help="run fuzzers until stopped")
     d.add_argument("--hours", type=float)
     c = commands.add_parser("crashes", help="put new crashes and hangs into groups")
@@ -61,6 +67,10 @@ def main() -> None:
             raise SystemExit(0 if planted(config, args.bug, args.revision, args.seconds) else 1)
         case "gate":
             raise SystemExit(0 if gate(config, args.head, args.base, args.compare_seconds, args.hunt_seconds) else 1)
+        case "job":
+            add_job(config, args.package, args.subject, args.goal, args.evidence)
+        case "agent":
+            agent(config, args.config, args.once)
         case "daemon":
             run(config, hours=args.hours)
         case "crashes":

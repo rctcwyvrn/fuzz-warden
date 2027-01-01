@@ -38,7 +38,8 @@ def branches_in(lcov: str, leave_out: set[str]) -> frozenset[str]:
     return frozenset(found)
 
 
-def covered(store_path: Path, target: Target, campaign: Path) -> frozenset[str]:
+def coverage(store_path: Path, target: Target, campaign: Path) -> str:
+    """In lcov's format, of everything in the campaign's queues."""
     with tempfile.TemporaryDirectory() as work:
         done = subprocess.run(
             sandbox([store_path / "bin/fuzz", target.fuzzer, f"--target={target.location}", "--coverage", "out",
@@ -46,7 +47,7 @@ def covered(store_path: Path, target: Target, campaign: Path) -> frozenset[str]:
             check=False, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
         if done.returncode:
             raise RuntimeError(f"{target.key}: no coverage: {done.stdout.decode(errors='replace')[-500:]}")
-        return branches_in((Path(work) / "out").read_text(), harness_directories(store_path))
+        return (Path(work) / "out").read_text()
 
 
 def measure(config: Config, package: str, target: Target, store_path: Path, home: Path, cpu: int,
@@ -57,4 +58,4 @@ def measure(config: Config, package: str, target: Target, store_path: Path, home
         passes, output = replay(store_path, target.fuzzer, target.location, crash)
         errors.setdefault("a crash that does not replay" if passes else error_of(output), crash)
     return Measurement(float(stats["execs_done"]) / max(1.0, float(stats["run_time"])),
-                       covered(store_path, target, home / "out"), errors)
+                       branches_in(coverage(store_path, target, home / "out"), harness_directories(store_path)), errors)

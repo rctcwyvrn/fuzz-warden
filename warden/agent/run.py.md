@@ -6,7 +6,7 @@ One session: a role, a directory, a task, and a schema that the answer must fit.
 
 ```py-sig
 @dataclass(frozen=True)
-class Session: role: str; directory: Path; system: str; task: str; schema: dict; tools; server; writes: bool
+class Session: role: str; directory: Path; system: str; task: str; schema: dict; tools; server; writes: bool; also
 def die_with_parent() -> None
 def run(conn, config: Config, session: Session, attempt: int | None = None, program: str = "claude") -> Outcome
 ```

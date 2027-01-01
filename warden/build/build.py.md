@@ -16,6 +16,7 @@ package: in dune-fuzz's flake
 ```ensures
 the result has a GC root in `state/roots`
 changes that are not committed are not in it
+exits with nix's words if it does not build
 ```
 
 ```test

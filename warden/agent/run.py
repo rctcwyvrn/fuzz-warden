@@ -25,13 +25,14 @@ PR_SET_PDEATHSIG = 1
 @dataclass(frozen=True)
 class Session:
     role: str
-    directory: Path  # all that its file tools can reach
+    directory: Path  # with [also], all that its file tools can reach
     system: str
     task: str
     schema: dict
     tools: Sequence[str] = ()
     server: Sequence[str] = ()  # the command that serves the tools
     writes: bool = False
+    also: Sequence[Path] = ()  # other directories for the file tools
 
 
 def die_with_parent() -> None:
@@ -55,7 +56,7 @@ def run(conn: sqlite3.Connection, config: Config, session: Session, attempt: int
             served = {"warden": {"command": session.server[0], "args": list(session.server[1:])}} if session.server else {}
             servers.write_text(json.dumps({"mcpServers": served}))
             args = command(config.agent, system=system, servers=servers, schema=session.schema,
-                           tools=session.tools, writes=session.writes, program=program)
+                           tools=session.tools, writes=session.writes, also=session.also, program=program)
             environment = {k: os.environ[k] for k in KEPT if k in os.environ}
             # Builds and fuzzing take minutes, and the session's own limit still holds.
             environment["MCP_TOOL_TIMEOUT"] = str(int(minutes * 60_000))

@@ -5,7 +5,7 @@ name: replay
 Runs a saved input once more, with limits, and says whether it passes.
 
 ```py-sig
-def replay(store_path: Path, fuzzer: str, location: str, crash: Path) -> tuple[bool, str]
+def replay(store_path: Path, fuzzer: str, location: str, crash: Path, environment: dict[str, str] | None = None) -> tuple[bool, str]
 ```
 
 ```ensures
