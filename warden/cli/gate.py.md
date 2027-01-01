@@ -14,4 +14,4 @@ prints each step and the verdict, and returns whether the change passes
 
 ## Implementation
 
-Uses the same lock as the daemon, `verify` and `planted`, as it needs the cores for itself.
+Takes the agent's place, with its lock and its cores, so it runs beside a daemon but not beside the agent.

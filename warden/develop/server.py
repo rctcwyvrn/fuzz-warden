@@ -5,6 +5,7 @@ import os
 import sys
 from pathlib import Path
 
+from warden.agent.apart import with_its_cores
 from warden.agent.run import die_with_parent
 from warden.agent.serve import serve
 from warden.config import load
@@ -16,7 +17,7 @@ def main() -> None:
     os.umask(0o077)
     die_with_parent()
     config, workspace, package, base, prefix = sys.argv[1:]
-    settings = dataclasses.replace(load(Path(config)), unit_prefix=prefix)
+    settings = dataclasses.replace(with_its_cores(load(Path(config))), unit_prefix=prefix)
     answers = os.fdopen(os.dup(1), "w")
     # Whatever prints by mistake must not get between the answers.
     os.dup2(2, 1)

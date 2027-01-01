@@ -3,8 +3,8 @@ state = "~/.local/state/fuzz-warden-janestreet"
 source = "~/code/fuzz-warden-janestreet-public-2027"
 unit_prefix = "wardenjs"
 
-# Two of them for now: the other four belong to warden.toml until its soak is over.
-cores = [6, 7]
+# Only one for now: four others belong to warden.toml until its soak is over, and the last to the agent.
+cores = [6]
 memory_max = "4G"
 lease_minutes = 120
 grace_seconds = 300
@@ -27,6 +27,7 @@ args = ["-J"]
 
 # The model works on the login of whoever runs this, and shares its limits with them.
 [agent]
+cores = [7]  # for its test runs and the gate; campaigns go on meanwhile
 model = "opus"
 planner_sessions = 12
 worker_sessions = 16

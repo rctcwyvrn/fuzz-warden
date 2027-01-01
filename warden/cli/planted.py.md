@@ -9,7 +9,7 @@ def planted(config: Config, names: list[str], revision: str, seconds: float) -> 
 ```
 
 ```requires
-no daemon uses the state directory
+no daemon, agent or gate uses the state directory
 names: PACKAGE or PACKAGE/BUG; empty for all
 ```
 

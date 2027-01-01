@@ -29,6 +29,7 @@ class Agent:
     session_minutes: float
     session_usd: float  # as Claude Code counts it, also on a subscription
     limit_pause_minutes: float  # after the account's own limit was hit
+    cores: tuple[int, ...]  # besides those of the daemon
 
 
 @dataclass(frozen=True)
@@ -69,5 +70,10 @@ def load(path: Path) -> Config:
     raw["cores"] = tuple(raw["cores"])
     if len(set(raw["cores"])) != len(raw["cores"]):
         raise ValueError("a core is listed twice")
-    agent = Agent(**raw.pop("agent")) if "agent" in raw else None
+    agent = None
+    if "agent" in raw:
+        settings = raw.pop("agent")
+        agent = Agent(**settings | {"cores": tuple(settings["cores"])})
+        if not agent.cores or len(set(agent.cores)) != len(agent.cores) or set(agent.cores) & set(raw["cores"]):
+            raise ValueError("the agent needs cores of its own, each listed once")
     return Config(**raw, variants=variants, packages=packages, agent=agent)

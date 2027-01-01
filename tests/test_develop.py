@@ -111,7 +111,7 @@ def harnesses(tmp_path):
     settings = tmp_path / "settings.toml"
     text = (Path(__file__).parent.parent / "janestreet.toml").read_text()
     for old, new in (("~/.local/state/fuzz-warden-janestreet", str(tmp_path / "state")), ('"wardenjs"', f'"wardendev{os.getpid()}"'),
-                     ("~/code/fuzz-warden-janestreet-public-2027", str(here)), ("cores = [6, 7]", "cores = [1]")):
+                     ("~/code/fuzz-warden-janestreet-public-2027", str(here)), ("cores = [6]", "cores = [0]"), ("cores = [7]", "cores = [1]")):
         assert text.count(old) == 1
         text = text.replace(old, new)
     settings.write_text(text)

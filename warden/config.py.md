@@ -14,7 +14,7 @@ path: a TOML file with every key of Config; only [agent] may be left out, and th
 
 ```ensures
 state and source have ~ expanded
-raises if a key is missing or unknown, or a core is listed twice; every setting of a package may be left out
+raises if a key is missing or unknown, or a core is listed twice, also once for the daemon and once for the agent; every setting of a package may be left out
 ```
 
 ```test

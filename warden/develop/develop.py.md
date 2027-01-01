@@ -13,7 +13,7 @@ def develop(conn, config: Config, settings: Path, job: sqlite3.Row, attempt: int
 ```
 
 ```requires
-the caller holds the lock of the state directory, and budget.wait returned 0
+the caller is `apart`, and budget.wait returned 0
 base: what main is now
 ```
 

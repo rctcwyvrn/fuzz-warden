@@ -4,13 +4,13 @@ import sqlite3
 import time
 from pathlib import Path
 
+from warden.agent.apart import apart
 from warden.agent.budget import wait
 from warden.build.build import commit_of
 from warden.config import Config
 from warden.develop.develop import develop
 from warden.gate.gate import gate
 from warden.review.review import review
-from warden.store.lock import only_daemon
 from warden.store.schema import open_store
 from warden.work import jobs
 
@@ -53,18 +53,16 @@ def turn(conn: sqlite3.Connection, config: Config, settings: Path, program: str 
 def agent(config: Config, settings: Path, once: bool) -> None:
     if config.agent is None:
         raise SystemExit("the settings have no [agent]")
-    with only_daemon(config.state) as alone:
-        if not alone:
-            raise SystemExit("a daemon uses this state directory")
-        conn = open_store(config.state)
+    with apart(config) as mine:
+        conn = open_store(mine.state)
         jobs.recover(conn)
         while True:
-            if (seconds := wait(conn, config.agent, "developer", time.time())) > 0:
+            if (seconds := wait(conn, mine.agent, "developer", time.time())) > 0:
                 if once:
                     raise SystemExit(f"no session may start for {seconds / 60:.0f} minutes")
                 time.sleep(min(seconds, 600))
                 continue
-            came = turn(conn, config, settings)
+            came = turn(conn, mine, settings)
             print(came or "no job waits", flush=True)
             if once:
                 return

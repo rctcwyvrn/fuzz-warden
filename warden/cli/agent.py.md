@@ -12,7 +12,6 @@ def add_job(config: Config, package: str, subject: str, goal: str, evidence: str
 
 ```requires
 config.agent is set
-no daemon runs with this state directory
 ```
 
 ```ensures
@@ -29,4 +28,4 @@ turn: (the gate passes, the review objects) => refused, with the objection   # t
 
 ## Implementation
 
-Holds the lock that the daemon uses, as the gate and the developer need the cores. Fuzzing therefore rests while the agent works. To do both at once, they need cores of their own.
+Works beside a daemon, on cores of its own: see `agent/apart.py`.

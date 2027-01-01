@@ -13,7 +13,7 @@ def gate(config, base: str, head: str, *, compare_seconds=60, hunt_seconds=300, 
 ```
 
 ```requires
-the caller holds the lock of the state directory, so that the cores are free
+the caller is `apart`, so that the cores are free
 base: what main is now, or the verdict says nothing about the merge
 ```
 

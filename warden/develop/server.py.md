@@ -13,4 +13,5 @@ Standard output is kept for the answers, and everything else that prints goes to
 ## Assertions
 
 - Ends when Claude Code does
-- Does not take the lock of the state directory: the loop that started the session holds it
+- Fuzzes only on the agent's cores
+- Does not take the agent's lock: the loop that started the session holds it

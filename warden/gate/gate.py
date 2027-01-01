@@ -78,7 +78,7 @@ def conclude(comparisons: list[Comparison], judged: Judgement, same: Callable[[s
 
 def gate(config: Config, base: str, head: str, *, compare_seconds: float = 60, hunt_seconds: float = 300,
          say: Callable[[str], None] = lambda _: None) -> Verdict:
-    """[base] and [head] are commits of config.source. Needs the lock of the state directory."""
+    """[base] and [head] are commits of config.source. Needs to be `apart`."""
     source = config.source
     if wrong := change.problems(change.changed(source, base, head)):
         return Verdict(wrong)

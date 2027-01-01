@@ -59,7 +59,7 @@ def sweep(prefix: str) -> None:
 
 def develop(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str,
             program: str = "claude") -> Developed:
-    """[settings] is the file that [config] was read from. Needs the lock of the state directory."""
+    """[settings] is the file that [config] was read from. Needs to be `apart`."""
     home, prefix = config.state / "attempts" / str(attempt), f"{config.unit_prefix}-attempt{attempt}"
     built = build(config.source, base, job["package"], config.state / "attempts" / "roots" / str(attempt))
     if built.path is None:
