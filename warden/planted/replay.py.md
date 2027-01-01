@@ -10,7 +10,7 @@ def replay(store_path: Path, fuzzer: str, location: str, crash: Path) -> tuple[b
 
 ```ensures
 the first is true only if the fuzzer exited with 0
-the second is everything that it printed
+the second is everything that it printed, and the signal if one killed it
 it takes at most 30 s and 8 GB of address space
 ```
 

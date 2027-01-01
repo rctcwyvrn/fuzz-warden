@@ -2,14 +2,14 @@
 name: only_daemon
 ---
 
-Only one process may start and end leases.
+Only one process may start and end leases, and only one may examine crashes.
 
 ```py-sig
-def only_daemon(state: Path) -> ContextManager[bool]
+def only_daemon(state: Path, name: str = "lock") -> ContextManager[bool]
 ```
 
 ```ensures
-yields True to one holder at a time, and False to the others
+yields True to one holder of a name at a time, and False to the others
 ```
 
 ```test

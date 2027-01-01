@@ -1,6 +1,7 @@
 """Runs one input again."""
 
 import resource
+import signal
 import subprocess
 import tempfile
 from pathlib import Path
@@ -24,4 +25,9 @@ def replay(store_path: Path, fuzzer: str, location: str, crash: Path) -> tuple[b
                 timeout=SECONDS, preexec_fn=limit)
         except subprocess.TimeoutExpired:
             return False, f"no end after {SECONDS} s"
-    return done.returncode == 0, done.stdout.decode(errors="replace")
+    output = done.stdout.decode(errors="replace")
+    # The wrapper is a shell, which says 128 + N.
+    number = -done.returncode if done.returncode < 0 else done.returncode - 128
+    if number in set(signal.Signals):
+        output += f"\nkilled by {signal.Signals(number).name}"
+    return done.returncode == 0, output

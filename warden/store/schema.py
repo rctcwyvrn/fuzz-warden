@@ -29,6 +29,14 @@ create table if not exists samples (
   lease_id integer not null references leases, at real not null,
   execs integer not null, edges integer not null, corpus integer not null,
   crashes integer not null, hangs integer not null, stability real not null);
+create table if not exists crash_groups (
+  id integer primary key, key text not null, kind text not null, error text not null,
+  functions text not null, unique (key, kind, error, functions));
+create table if not exists crashes (
+  id integer primary key, target_id integer not null references targets, digest text not null,
+  path text not null, found_at real not null, size integer not null,
+  group_id integer references crash_groups,
+  unique (target_id, digest));
 create table if not exists events (
   id integer primary key, at real not null, kind text not null, payload text not null);
 """

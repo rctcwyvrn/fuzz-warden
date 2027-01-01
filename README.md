@@ -9,6 +9,7 @@ This is step 1 of the plan in dune-fuzz's `.claude/plans/fuzz-warden.md`: a daem
     python -m warden build                  # the packages in warden.toml, from dune-fuzz's main
     python -m warden verify                 # start each target until it is seen to work
     python -m warden daemon
+    python -m warden crashes                # put what they saved into groups, by error and code reached
     python -m warden status                 # measured now
     python -m warden drain                  # end everything; `resume` undoes it
     python -m pytest -n 6 tests             # real fuzzers; about a minute

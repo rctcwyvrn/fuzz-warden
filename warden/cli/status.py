@@ -3,6 +3,7 @@
 import time
 
 from warden.campaign.observe import observe
+from warden.cli.crashes import listing
 from warden.config import Config
 from warden.rotation.candidates import LATEST, quarantined
 from warden.rotation.lease import LIVE, directory
@@ -32,6 +33,8 @@ def status(config: Config) -> str:
         out = [v for v in config.variants if quarantined(conn, t["id"], v, config.max_failures)]
         lines.append(f"  {t['key']}: {past['n']} leases, {past['f']} failed,"
                      f" {past['s'] / 3600:.1f} CPU-hours" + (f", QUARANTINED {out}" if out else ""))
+    lines.append("\ncrash groups, as of the last `crashes`")
+    lines.append(listing(conn))
     lines.append("\nlatest events")
     for e in recent(conn, 10):
         when = time.strftime("%m-%d %H:%M:%S", time.localtime(e.pop("at")))

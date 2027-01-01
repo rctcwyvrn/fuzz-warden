@@ -1,10 +1,11 @@
-"""python -m warden [--config FILE] build|verify|planted|daemon|status|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|daemon|crashes|status|drain|resume|soak"""
 
 import argparse
 import os
 from pathlib import Path
 
 from warden.build.build import build
+from warden.cli.crashes import crashes
 from warden.cli.drain import drain, resume
 from warden.cli.planted import planted
 from warden.cli.status import status
@@ -31,6 +32,9 @@ def main() -> None:
     p.add_argument("--seconds", type=float, default=120, help="for each bug")
     d = commands.add_parser("daemon", help="run fuzzers until stopped")
     d.add_argument("--hours", type=float)
+    c = commands.add_parser("crashes", help="put new crashes and hangs into groups")
+    c.add_argument("--minutes", type=float, default=60)
+    c.add_argument("--cpu", type=int, help="one that runs no fuzzer by default")
     commands.add_parser("status", help="what runs now")
     commands.add_parser("drain", help="end all leases, and start no more")
     commands.add_parser("resume", help="undo drain")
@@ -51,6 +55,8 @@ def main() -> None:
             raise SystemExit(0 if planted(config, args.bug, args.revision, args.seconds) else 1)
         case "daemon":
             run(config, hours=args.hours)
+        case "crashes":
+            print(crashes(config, args.minutes, args.cpu))
         case "status":
             print(status(config))
         case "drain":
