@@ -1,12 +1,15 @@
 # fuzz-warden
 
-Runs the fuzzers that [dune-fuzz](../dune-fuzz) builds for weeks, and gives cores to what is worth it.
-A placeholder name. Private: its state holds bugs that nobody has reported.
+Runs the fuzzers that dune-fuzz builds for weeks, and gives cores to what is worth it. dune-fuzz runs
+the quickcheck tests of OCaml projects under AFL++; it is not public yet, and nothing here works without it.
 
-This is step 1 of the plan in dune-fuzz's `.claude/plans/fuzz-warden.md`: a daemon without an LLM.
+Early work, for x86_64 Linux with systemd and nix. So far it is a daemon without an LLM. An agent that
+improves the harnesses is planned.
+
+The state directory can hold bugs that nobody has reported. It is outside this repository; keep it private.
 
     nix-shell
-    python -m warden build                  # the packages in warden.toml, from dune-fuzz's main
+    python -m warden build                  # the packages in warden.toml, from its `source`
     python -m warden verify                 # start each target until it is seen to work
     python -m warden daemon
     python -m warden crashes                # put what they saved into groups, by error and code reached
@@ -14,7 +17,7 @@ This is step 1 of the plan in dune-fuzz's `.claude/plans/fuzz-warden.md`: a daem
     python -m warden drain                  # end everything; `resume` undoes it
     python -m pytest -n 6 tests             # real fuzzers; about a minute
 
-`--config janestreet.toml` runs the harnesses in `~/code/fuzz-warden-janestreet-public-2027`.
+`--config janestreet.toml` runs another repository of harnesses, which is not public.
 
 `python -m warden soak` breaks fuzzers on purpose while a daemon runs as `warden-daemon.service`, and
 says whether it noticed.
