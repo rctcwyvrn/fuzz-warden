@@ -23,3 +23,7 @@ The state directory can hold bugs that nobody has reported. It is outside this r
 says whether it noticed.
 
 Fuzzers are systemd user units, so they end when the user logs out, unless lingering is on.
+
+## Licence
+
+MIT, see `LICENSE`.
