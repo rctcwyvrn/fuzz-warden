@@ -8,6 +8,8 @@ The work log's list of jobs. The planner adds them, a worker takes one, and the 
 def transaction(conn: sqlite3.Connection)
 def add(conn, kind: str, package: str, subject: str, goal: str, evidence: str) -> int | None
 def begin(conn: sqlite3.Connection) -> tuple[sqlite3.Row, int] | None
+def after_failure(conn, job: int) -> str
+def undo(conn, attempt: int, reason: str) -> str
 def end(conn, attempt: int, outcome: str, reason: str, commit: str | None = None) -> str
 def recover(conn: sqlite3.Connection) -> int
 def history(conn: sqlite3.Connection, job: int) -> list[sqlite3.Row]
@@ -19,6 +21,7 @@ recover: the caller holds the lock "agent", so no attempt is really running
 ```
 
 ```ensures
+undo: a success becomes a failure with a further reason, and counts as one
 a subject that is open or shelved is not added again; one that is done may be
 two failed attempts shelve a job
 an interrupted attempt does not count as failed, and the job waits again

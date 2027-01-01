@@ -53,7 +53,10 @@ def history(conn: sqlite3.Connection, package: str) -> list[str]:
     for j in conn.execute("select * from jobs where package = ? order by id desc limit ?", (package, JOBS)).fetchall():
         last = conn.execute("select reason from attempts where job_id = ? and ended_at is not null order by id desc limit 1",
                             (j["id"],)).fetchone()
-        lines.append(f"- job {j['id']}, {j['kind']}, {j['state']}: {j['subject']}" + (f"\n  {short(last['reason'])}" if last else ""))
+        merged = conn.execute("select m.state from merges m join attempts a on a.id = m.attempt_id where a.job_id = ?"
+                              " order by m.id desc limit 1", (j["id"],)).fetchone()
+        state = f"{j['state']}, merge: {merged['state']}" if merged else j["state"]
+        lines.append(f"- job {j['id']}, {j['kind']}, {state}: {j['subject']}" + (f"\n  {short(last['reason'])}" if last else ""))
     return lines
 
 

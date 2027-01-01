@@ -15,7 +15,8 @@ config.agent is set
 ```
 
 ```ensures
-each step: new crashes are grouped and queued, a plan is made if it is due, and one job is done
+each step: new crashes are grouped and queued, merged changes on probation are looked at, a plan is made if it is due, and one job is done
+a conflict between main and the agent's branch pauses the work until a person has merged them
 with once, one step
 ```
 

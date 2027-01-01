@@ -37,7 +37,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     planted [PACKAGE | PACKAGE/BUG ...] [--seconds S]   # show that checks notice the bugs planted for them
     gate HEAD [--base B]                     # may this change to the harnesses be merged? Merges nothing
     job PACKAGE SUBJECT GOAL EVIDENCE        # add a job for the agent
-    agent [--once]                           # work on the jobs; merges nothing yet
+    agent [--once]                           # work on the jobs, and merge what passes
     findings [NUMBER]                        # what triage decided
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
@@ -97,7 +97,9 @@ Units end when the user logs out, unless lingering is on: `loginctl enable-linge
 - Each has a `brief.md`, its system prompt. The briefs, the gate's rules and the harness repository's CLAUDE.md must
   agree: agents are refused for following one against the other.
 - Findings can describe unreported bugs. They stay in the state directory.
-- Still missing: merging and probation, the reporter, concolic execution.
+- What passes goes to the branch `agent` of the harness repository, and is on probation for 24 hours of CPU time
+  (`merge/`). Harm means an automatic revert. It goes to main only once the gate has refused a set of bad changes.
+- Still missing: the reporter, concolic execution, and corpora that survive a change of the harness.
 
 ## Easy to break
 

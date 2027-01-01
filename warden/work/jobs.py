@@ -46,6 +46,24 @@ def begin(conn: sqlite3.Connection) -> tuple[sqlite3.Row, int] | None:
         return job, attempt
 
 
+def after_failure(conn: sqlite3.Connection, job: int) -> str:
+    failures = conn.execute("select count(*) from attempts where job_id = ? and outcome = 'failed'", (job,)).fetchone()[0]
+    return "shelved" if failures >= MAX_FAILURES else "waiting"
+
+
+def undo(conn: sqlite3.Connection, attempt: int, reason: str) -> str:
+    """A success turned out to be none. Returns the job's new state."""
+    with transaction(conn):
+        conn.execute("update attempts set outcome = 'failed', reason = reason || ? where id = ?", (f"\n\n{reason}", attempt))
+        job = conn.execute("select * from jobs where id = (select job_id from attempts where id = ?)", (attempt,)).fetchone()
+        again = conn.execute("select 1 from jobs where kind = ? and package = ? and subject = ? and state in ('waiting','running')",
+                             (job["kind"], job["package"], job["subject"])).fetchone()
+        state = "shelved" if again else after_failure(conn, job["id"])
+        conn.execute("update jobs set state = ? where id = ?", (state, job["id"]))
+        record(conn, "attempt_undone", job=job["id"], attempt=attempt, reason=reason, state=state)
+        return state
+
+
 def end(conn: sqlite3.Connection, attempt: int, outcome: str, reason: str, commit: str | None = None) -> str:
     """Returns the job's new state."""
     with transaction(conn):
@@ -54,9 +72,7 @@ def end(conn: sqlite3.Connection, attempt: int, outcome: str, reason: str, commi
         if done.rowcount != 1:
             raise ValueError(f"attempt {attempt} is not running")
         job = conn.execute("select job_id from attempts where id = ?", (attempt,)).fetchone()["job_id"]
-        failures = conn.execute("select count(*) from attempts where job_id = ? and outcome = 'failed'",
-                                (job,)).fetchone()[0]
-        state = "done" if outcome == "succeeded" else "shelved" if failures >= MAX_FAILURES else "waiting"
+        state = "done" if outcome == "succeeded" else after_failure(conn, job)
         conn.execute("update jobs set state = ? where id = ?", (state, job))
         record(conn, "attempt_ended", job=job, attempt=attempt, outcome=outcome, reason=reason, state=state)
         return state

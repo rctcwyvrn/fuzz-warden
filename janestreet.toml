@@ -27,6 +27,7 @@ args = ["-J"]
 
 # The model works on the login of whoever runs this, and shares its limits with them.
 [agent]
+branch = "agent"  # not main, until the gate has refused a set of bad changes
 cores = [7]  # for its test runs and the gate; campaigns go on meanwhile
 model = "opus"
 planner_sessions = 12

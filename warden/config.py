@@ -30,6 +30,7 @@ class Agent:
     session_usd: float  # as Claude Code counts it, also on a subscription
     limit_pause_minutes: float  # after the account's own limit was hit
     cores: tuple[int, ...]  # besides those of the daemon
+    branch: str  # where accepted changes go; brought up to date with main
 
 
 @dataclass(frozen=True)

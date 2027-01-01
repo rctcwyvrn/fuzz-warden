@@ -17,7 +17,7 @@ the caller is `apart`
 each attempt ends with an outcome and a reason, also after an exception
 a change succeeds only if the gate and the review both let it pass
 suspects of the developer become triage jobs, also if the change fails
-nothing is merged: a change that passes stays on refs/warden/attempt-N
+what passes is merged into the agent's branch and is on probation; every change stays on refs/warden/attempt-N
 ```
 
 ```test

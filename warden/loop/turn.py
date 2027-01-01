@@ -3,11 +3,12 @@
 import sqlite3
 from pathlib import Path
 
-from warden.build.build import commit_of
 from warden.config import Config
 from warden.develop.develop import develop
 from warden.explore.explore import explore
 from warden.gate.gate import gate
+from warden.merge.branch import up_to_date
+from warden.merge.merge import merge
 from warden.review.review import review
 from warden.triage.triage import triage
 from warden.work import jobs
@@ -38,7 +39,10 @@ def harness(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlit
         return Came("failed", reason, done.commit)
     read = review(conn, config, attempt, base, done.commit, program)
     outcome = "succeeded" if read.passes else "interrupted" if read.outcome.kind == "limited" else "failed"
-    return Came(outcome, f"{reason}\n\nThe review: {read}", done.commit)
+    reason += f"\n\nThe review: {read}"
+    if outcome == "succeeded":
+        reason += f"\n\nMerge {merge(conn, config, attempt, base, done.commit)}, on probation."
+    return Came(outcome, reason, done.commit)
 
 
 def turn(conn: sqlite3.Connection, config: Config, settings: Path, program: str = "claude") -> str | None:
@@ -51,7 +55,7 @@ def turn(conn: sqlite3.Connection, config: Config, settings: Path, program: str 
     came = Came("interrupted", "warden stopped it")
     try:
         does = {"harness": harness, "explore": explore, "triage": triage}[job["kind"]]
-        came = does(conn, config, settings, job, attempt, commit_of(config.source, "main"), program)
+        came = does(conn, config, settings, job, attempt, up_to_date(config), program)
     except Exception as error:
         came = Came("failed", f"{type(error).__name__}: {error}")
         raise

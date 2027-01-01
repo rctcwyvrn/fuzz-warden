@@ -159,3 +159,13 @@ def test_step(state, tmp_path, monkeypatch):
     assert "planned 0 jobs" in said and "no job waits" in said and seconds > 0
     said, _ = loop.step(conn, config, settings, "/nonexistent")
     assert said == "no job waits"
+
+
+def test_step_waits_for_a_person(state, monkeypatch):
+    settings, config, _, conn = state
+    def conflict(_):
+        raise loop.Conflict("a.ml")
+    monkeypatch.setattr(loop, "crashes", lambda *_: None)
+    monkeypatch.setattr(loop, "up_to_date", conflict)
+    said, seconds = loop.step(conn, config, settings, "/nonexistent")
+    assert "both change a.ml" in said and seconds > 0 and not conn.execute("select 1 from sessions").fetchone()

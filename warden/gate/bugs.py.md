@@ -8,7 +8,7 @@ The part of the gate that cannot be talked out of anything: what the old harness
 Hunt = Callable[[list[Bug]], dict[str, Outcome]]
 @dataclass(frozen=True)
 class Judgement: problems: list[str]; armed: list[str]; better: list[str]
-def judge(old: list[Bug], new: list[Bug], *, with_new: Hunt, with_old: Hunt, anywhere: Hunt, same: Callable[[str], bool]) -> Judgement
+def judge(old: list[Bug], new: list[Bug], *, with_new: Hunt, with_old: Hunt, anywhere: Hunt, same: Callable[[str], bool], only_problems: bool = False) -> Judgement
 ```
 
 ```requires

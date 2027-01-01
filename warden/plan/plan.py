@@ -6,10 +6,10 @@ from pathlib import Path
 
 from warden.agent.outcome import Outcome
 from warden.agent.run import Session, run
-from warden.build.build import commit_of
 from warden.config import Config
 from warden.develop.session import TEXT
 from warden.develop.tree import export
+from warden.merge.branch import up_to_date
 from warden.plan.digest import digest
 from warden.store.events import record
 from warden.work import ideas, jobs
@@ -39,7 +39,7 @@ def plan(conn: sqlite3.Connection, config: Config, program: str = "claude") -> t
     """Returns the numbers of the new jobs too."""
     home = config.state / "plan"
     shutil.rmtree(home, ignore_errors=True)
-    export(config.source, commit_of(config.source, "main"), home)
+    export(config.source, up_to_date(config), home)
     outcome = run(conn, config, Session(role="planner", directory=home, system=BRIEF.read_text(),
                                         task=digest(conn, config), schema=ANSWER), program=program)
     if outcome.kind != "answered":

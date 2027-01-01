@@ -90,6 +90,8 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
     made = agent.develop.__globals__["Developed"](
         agent.develop.__globals__["Outcome"]("answered", {"summary": "s", "suspects": []}, ""), head)
     monkeypatch.setattr(agent, "develop", lambda *_: made)
+    monkeypatch.setattr(agent, "merge", lambda *_: merged.append(1) or 1)
+    merged = []
     def turn(verdict, **more):
         monkeypatch.setattr(agent, "gate", lambda *_, **__: verdict)
         jobs.add(conn, "harness", "jsonaf", f"{verdict}{more}", "g", "e")
@@ -98,6 +100,7 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
         return said
     good, none = Verdict([], ["more"]), {"objections": []}
     assert turn(good, structured_output=none).startswith("succeeded")
+    assert merged == [1]
     objected = turn(good, structured_output={"objections": [OBJECTION]})
     assert objected.startswith("failed") and "a wider tolerance" in objected
     assert turn(good, is_error=True, api_error_status=429).startswith("interrupted")
@@ -105,3 +108,4 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
     before = conn.execute("select count(*) from sessions").fetchone()[0]
     assert turn(Verdict(["worse"]), structured_output=none).startswith("failed")
     assert conn.execute("select count(*) from sessions").fetchone()[0] == before
+    assert merged == [1]

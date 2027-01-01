@@ -9,6 +9,8 @@ from warden.agent.budget import wait
 from warden.cli.crashes import crashes
 from warden.config import Config
 from warden.loop.turn import turn
+from warden.merge.branch import Conflict, up_to_date
+from warden.merge.probation import probation
 from warden.plan.plan import due, plan
 from warden.store.schema import open_store
 from warden.triage.queue import queue
@@ -21,7 +23,11 @@ def step(conn: sqlite3.Connection, config: Config, settings: Path, program: str 
     """Plans if need be, then one job. Returns what came of it, and for how long there is nothing to do."""
     crashes(config, MINUTES, config.cores[0])
     queue(conn, config)
-    said = []
+    said = probation(conn, config)
+    try:
+        up_to_date(config)
+    except Conflict as error:
+        return "\n".join([*said, f"main and {config.agent.branch} both change {error}: somebody has to merge them"]), 600
     if due(conn, time.time()) and not wait(conn, config.agent, "planner", time.time()):
         outcome, added = plan(conn, config, program)
         said.append(f"planned {len(added)} jobs: {outcome.answer['reasons']}" if outcome.answer else f"no plan: {outcome.detail}")

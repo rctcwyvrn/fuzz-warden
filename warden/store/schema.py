@@ -62,6 +62,10 @@ create table if not exists findings (
   id integer primary key, package text not null, job_id integer not null references jobs, commit_id text not null,
   group_id integer, verdict text not null check (verdict in ('harness','library','known')),
   title text not null, text text not null, at real not null);
+create table if not exists merges (
+  id integer primary key, attempt_id integer not null references attempts, commit_id text not null, base text not null,
+  packages text not null, at real not null, ended_at real, reason text,
+  state text not null check (state in ('probation','kept','reverted','stuck')));
 create table if not exists events (
   id integer primary key, at real not null, kind text not null, payload text not null);
 """
