@@ -12,11 +12,13 @@ def open_store(state: Path) -> sqlite3.Connection
 creates the directory, readable by the user only, and the tables if missing
 two live leases never share a core
 two live leases never share a target and variant
+two open jobs never have the same kind, package and subject
+a job has at most one attempt that has not ended
 ```
 
 ## Implementation
 
-The two partial unique indices enforce the last two rules, whatever the code does. Autocommit: each statement is its own transaction unless a caller begins one. Write-ahead logging lets `status` read while the daemon writes.
+Partial unique indices enforce the last four rules, whatever the code does. Autocommit: each statement is its own transaction unless a caller begins one. Write-ahead logging lets `status` read while the daemon writes.
 
 A crash without a group was examined and is fine. What a group holds is counted, not stored. `key` is the target's name, which outlives builds.
 

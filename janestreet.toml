@@ -25,6 +25,15 @@ args = ["-r0"]
 weight = 0.1
 args = ["-J"]
 
+# The model works on the login of whoever runs this, and shares its limits with them.
+[agent]
+model = "opus"
+planner_sessions = 12
+worker_sessions = 8
+session_minutes = 60
+session_usd = 10
+limit_pause_minutes = 30
+
 # Async: a larger minor heap makes it faster, and for RPC no backtraces make it more stable.
 [packages.async_rpc_kernel]
 environment = { OCAMLRUNPARAM = "M=200,o=400,b=0" }

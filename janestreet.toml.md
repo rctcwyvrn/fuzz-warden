@@ -10,6 +10,8 @@ Settings for the harnesses of Jane Street's public packages.
 
 The values of OCAMLRUNPARAM come from dune-fuzz's CLAUDE.md. M and o let the garbage collector do less. Two packages on sockets have exceptions, measured on 2026-12-31 with `--state`; the comments give the reasons.
 
+`[agent]` holds first guesses: what a session costs in practice is not measured yet. `warden.toml` has none, as its harnesses are not for an agent to change.
+
 ## Assertions
 
 - Shares no core, state directory or unit prefix with another config that runs at the same time

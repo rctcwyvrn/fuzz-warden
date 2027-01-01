@@ -22,6 +22,16 @@ class Package:
 
 
 @dataclass(frozen=True)
+class Agent:
+    model: str
+    planner_sessions: int  # in 24 hours
+    worker_sessions: int  # in 24 hours, of all other roles together
+    session_minutes: float
+    session_usd: float  # as Claude Code counts it, also on a subscription
+    limit_pause_minutes: float  # after the account's own limit was hit
+
+
+@dataclass(frozen=True)
 class Config:
     state: Path
     source: Path
@@ -36,6 +46,7 @@ class Config:
     max_gap_hours: float
     variants: dict[str, Variant]
     packages: dict[str, Package]
+    agent: Agent | None = None  # without it, no model is ever called
 
 
 def load(path: Path) -> Config:
@@ -58,4 +69,5 @@ def load(path: Path) -> Config:
     raw["cores"] = tuple(raw["cores"])
     if len(set(raw["cores"])) != len(raw["cores"]):
         raise ValueError("a core is listed twice")
-    return Config(**raw, variants=variants, packages=packages)
+    agent = Agent(**raw.pop("agent")) if "agent" in raw else None
+    return Config(**raw, variants=variants, packages=packages, agent=agent)

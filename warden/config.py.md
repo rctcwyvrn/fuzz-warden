@@ -9,7 +9,7 @@ def load(path: Path) -> Config
 ```
 
 ```requires
-path: a TOML file with every key of Config
+path: a TOML file with every key of Config; only [agent] may be left out, and then as a whole
 ```
 
 ```ensures

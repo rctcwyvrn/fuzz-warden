@@ -37,6 +37,24 @@ create table if not exists crashes (
   path text not null, found_at real not null, size integer not null,
   group_id integer references crash_groups,
   unique (target_id, digest));
+create table if not exists jobs (
+  id integer primary key, kind text not null, package text not null, subject text not null,
+  goal text not null, evidence text not null, added_at real not null,
+  state text not null check (state in ('waiting','running','done','shelved')));
+create unique index if not exists one_open_job_per_subject on jobs (kind, package, subject)
+  where state in ('waiting','running');
+create table if not exists attempts (
+  id integer primary key, job_id integer not null references jobs, started_at real not null,
+  ended_at real, outcome text check (outcome in ('succeeded','failed','interrupted')),
+  reason text, commit_id text);
+create unique index if not exists one_attempt_at_a_time on attempts (job_id) where ended_at is null;
+create table if not exists sessions (
+  id integer primary key, attempt_id integer references attempts, role text not null,
+  started_at real not null, ended_at real, outcome text, detail text,
+  cost_usd real not null default 0);
+create table if not exists facts (
+  id integer primary key, package text not null, commit_id text not null, text text not null,
+  command text not null, at real not null);
 create table if not exists events (
   id integer primary key, at real not null, kind text not null, payload text not null);
 """
