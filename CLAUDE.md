@@ -99,7 +99,7 @@ Units end when the user logs out, unless lingering is on: `loginctl enable-linge
 - Findings can describe unreported bugs. They stay in the state directory.
 - What passes goes to the branch `agent` of the harness repository, and is on probation for 24 hours of CPU time
   (`merge/`). Harm means an automatic revert. It goes to main only once the gate has refused a set of bad changes.
-- Still missing: the reporter, concolic execution, and corpora that survive a change of the harness.
+- Still missing: the reporter and concolic execution.
 
 ## Easy to break
 

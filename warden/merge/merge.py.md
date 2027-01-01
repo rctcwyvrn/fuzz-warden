@@ -26,4 +26,4 @@ revert: (a later change elsewhere) => only the first is gone   # tests/test_merg
 
 ## Implementation
 
-A build that fails here is logged, and the old one goes on: the gate has just built the same. After a revert the binary is mostly the one from before, and then its campaign goes on where it was. A changed harness starts from nothing, as corpora are not carried over yet.
+A build that fails here is logged, and the old one goes on: the gate has just built the same. After a revert the binary is mostly the one from before, and then its campaign goes on where it was. A changed harness starts from what the old one found: see `campaign/carry.py`.

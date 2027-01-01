@@ -17,6 +17,10 @@ from warden.config import Config
 from warden.rotation.candidates import Candidate
 from warden.store.events import record
 
+INPUTS = "inputs"  # in a campaign's directory: what it starts from, if an earlier build left something
+# An input may fail with the new harness. That is a crash like any other, and no reason not to start.
+WITH_INPUTS = {"AFL_CRASHING_SEEDS_AS_NEW_CRASH": "1", "AFL_IGNORE_SEED_PROBLEMS": "1"}
+
 LIVE = """
 select l.*, t.key, t.fuzzer, t.location, t.sequence, t.map_size, b.store_path, b.commit_id, b.package
 from leases l join targets t on t.id = l.target_id join builds b on b.id = t.build_id
@@ -44,6 +48,7 @@ def start(conn: sqlite3.Connection, config: Config, c: Candidate, cpu: int,
     home = directory(config, t["store_path"], t["key"])
     home.mkdir(parents=True, exist_ok=True)
     (home / "about").write_text(f"{t['key']}\n{t['location']}\n{t['store_path']}\n{t['commit_id']}\n")
+    inputs = home / INPUTS if (home / INPUTS).is_dir() and not (home / "out" / c.variant).exists() else None
     record(conn, "lease_started", lease=lease, key=t["key"], variant=c.variant, cpu=cpu, unit=name)
     try:
         launch(Launch(
@@ -51,7 +56,8 @@ def start(conn: sqlite3.Connection, config: Config, c: Candidate, cpu: int,
             location=t["location"], variant=c.variant,
             args=config.packages[t["package"]].args + config.variants[c.variant].args,
             directory=home, cpu=cpu, memory_max=config.memory_max,
-            max_seconds=int(config.lease_minutes * 60 + 600), environment=config.packages[t["package"]].environment | (environment or {})))
+            max_seconds=int(config.lease_minutes * 60 + 600), inputs=inputs,
+            environment=config.packages[t["package"]].environment | (WITH_INPUTS if inputs else {}) | (environment or {})))
     except (subprocess.SubprocessError, OSError) as error:
         finish(conn, config, lease, "failed", f"systemd did not start it: {error}")
     return lease

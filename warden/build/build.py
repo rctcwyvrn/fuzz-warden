@@ -6,7 +6,9 @@ from pathlib import Path
 
 from warden.build.nix import nix
 from warden.build.register import register
+from warden.campaign.carry import carry
 from warden.config import Config
+from warden.target.discover import discover
 
 
 def commit_of(source: Path, revision: str) -> str:
@@ -25,5 +27,6 @@ def build(conn: sqlite3.Connection, config: Config, package: str, revision: str)
     done = nix("build", f"git+file://{config.source}?rev={commit}#{package}", "--out-link", root, "--max-jobs", "1")
     if done.returncode:
         raise SystemExit(f"{package} does not build:\n{done.stderr[-4000:]}")
+    carry(conn, config, package, discover(package, root.resolve()), root.resolve())
     register(conn, package, commit, root.resolve())
     return root.resolve()
