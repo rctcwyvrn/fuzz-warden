@@ -20,3 +20,5 @@ Sets the umask first: the state can hold bugs that nobody has reported.
 ## Assertions
 
 - Files that it creates are readable by the user only
+
+`findings NUMBER` also says where the finding's report is, if it has one.

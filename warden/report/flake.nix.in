@@ -1,0 +1,132 @@
+{
+  description = "Shows a bug in a library, and whether a proposed fix removes it";
+
+  # Only for the versions of the libraries. They are built without its patches, by the ordinary compiler.
+  inputs.dune-fuzz = @DUNE_FUZZ@;
+  inputs.nixpkgs.follows = "dune-fuzz/nixpkgs";
+
+  outputs =
+    { nixpkgs, dune-fuzz, ... }:
+    let
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      inherit (pkgs) lib;
+      # The library with the bug, and the dune libraries that the program uses.
+      about = lib.importJSON ./about.json;
+      inherit (about) library libraries;
+      released = import ./nix/stock.nix { inherit pkgs dune-fuzz; };
+      fixed = released.overrideScope (
+        _self: super: {
+          ${library} = super.${library}.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./fix.patch ];
+          });
+        }
+      );
+
+      program =
+        packages:
+        pkgs.stdenv.mkDerivation {
+          name = "repro";
+          src = ./repro;
+          nativeBuildInputs = [
+            packages.ocaml
+            packages.dune_3
+            packages.findlib
+          ];
+          # core_unix.filename_unix is in core_unix. Some come with the compiler.
+          buildInputs = map (name: packages.${name}) (
+            lib.subtractLists [ "str" "threads" "unix" ] (
+              lib.unique ([ library ] ++ map (name: lib.head (lib.splitString "." name)) libraries)
+            )
+          );
+          buildPhase = "dune build ./repro.exe";
+          installPhase = "install -D _build/default/repro.exe $out/bin/repro";
+          meta.mainProgram = "repro";
+        };
+
+      # Builds whatever happens, and says what did. Three times, as some bugs come and go.
+      run =
+        packages:
+        pkgs.runCommand "run" { } ''
+          mkdir $out
+          ulimit -v 16000000
+          for n in 1 2 3; do
+            status=0
+            timeout -k 5 60 ${lib.getExe (program packages)} > output 2>&1 < /dev/null || status=$?
+            echo $status >> $out/statuses
+            head -c 20000 output > $out/output-$n
+          done
+        '';
+
+      # The library's own, in its source, and then apart from it with the library installed: tests can need
+      # a package that needs the library, and dune refuses to have it twice. Writes down both statuses.
+      tests =
+        packages:
+        packages.${library}.overrideAttrs (old: {
+          name = "tests";
+          outputs = [ "out" ];
+          buildInputs =
+            (old.buildInputs or [ ])
+            ++ map (name: packages.${name}) (
+              lib.filter (name: lib.isDerivation (packages.${name} or null)) (
+                lib.unique ([ library ] ++ (about.tests or [ ]))
+              )
+            );
+          buildPhase = ''
+            # Jane Street's releases do not tell dune that these are tests, and it would run none.
+            find . -name dune -type f | while read -r file; do
+              marked='\((inline_tests|tests?|cram|cram_tests)\b|runtest'
+              if ! grep -qE "$marked" "$file" &&
+                grep -qsE 'let%(test|test_unit|test_module|expect_test|quick_test)\b' "$(dirname "$file")"/*.ml; then
+                sed -i '0,/^(library/s//(library\n (inline_tests)/' "$file"
+              fi
+              if grep -qE "$marked" "$file" && ! grep -q '(public_name' "$file"; then
+                echo "$file" >> ../apart
+              fi
+            done
+            cp -r . ../installed
+            # "release" would drop inline tests.
+            try() {
+              status=0
+              timeout -k 5 900 dune build --root . @runtest --profile check -j $NIX_BUILD_CORES > log 2>&1 || status=$?
+              echo $status >> $NIX_BUILD_TOP/statuses
+              tail -c 10000 log >> $NIX_BUILD_TOP/output-1
+            }
+            try
+            cd ../installed
+            find . -name dune -type f -exec grep -l '(public_name' {} + | xargs -r rm
+            if [ -e ../apart ]; then
+              try
+            else
+              echo 1 >> $NIX_BUILD_TOP/statuses
+              echo "no tests that are apart from the library" >> $NIX_BUILD_TOP/output-1
+            fi
+          '';
+          doCheck = false;
+          installPhase = ''
+            mkdir $out
+            cp $NIX_BUILD_TOP/{statuses,output-1} $out
+          '';
+          dontFixup = true;
+        });
+    in
+    {
+      # nix run shows the bug, and nix run .#fixed shows it gone. Both run the program outside of any sandbox.
+      packages.x86_64-linux = {
+        default = program released;
+        run = run released;
+        tests = tests released;
+        source = released.${library}.overrideAttrs (_: {
+          name = "source";
+          outputs = [ "out" ];
+          phases = [ "unpackPhase" "patchPhase" "installPhase" ];
+          postPatch = "";
+          installPhase = "cp -r . $out";
+        });
+      }
+      // lib.optionalAttrs (lib.pathExists ./fix.patch) {
+        fixed = program fixed;
+        run-fixed = run fixed;
+        tests-fixed = tests fixed;
+      };
+    };
+}

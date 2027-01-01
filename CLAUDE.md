@@ -93,13 +93,19 @@ Units end when the user logs out, unless lingering is on: `loginctl enable-linge
 | harness developer | `develop/` | a change, which the gate (`gate/`) measures and a reviewer (`review/`) may refuse |
 | reverse engineer | `explore/` | ideas, which the planner can make jobs of |
 | triage | `triage/` | a verdict on every group of crashes and every suspect: `warden findings` |
+| reporter | `report/` | a write-up of each bug of a library, checked without the harness |
+
+
+A report (`state/reports/FINDING`) has a program without the harness, a fix if one holds, and a flake to see both. The
+model writes the program, the text and changes to the source; the flake is ours, and runs happen in nix's sandbox only.
+The harness repository describes the unpatched libraries in `nix/stock.nix`. Nobody is contacted.
 
 - Each has a `brief.md`, its system prompt. The briefs, the gate's rules and the harness repository's CLAUDE.md must
   agree: agents are refused for following one against the other.
 - Findings can describe unreported bugs. They stay in the state directory.
 - What passes goes to the branch `agent` of the harness repository, and is on probation for 24 hours of CPU time
   (`merge/`). Harm means an automatic revert. It goes to main only once the gate has refused a set of bad changes.
-- Still missing: the reporter and concolic execution.
+- Still missing: concolic execution.
 
 ## Easy to break
 

@@ -16,7 +16,7 @@ the caller is `apart`
 
 ```ensures
 a verdict harness, library or known becomes a finding
-harness also becomes a job for the harness developer
+harness also becomes a job for the harness developer, and library one for the reporter
 unclear is a failed attempt
 none of its edits is kept
 ```

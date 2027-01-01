@@ -6,6 +6,7 @@ from pathlib import Path
 
 from warden.config import Config
 from warden.develop.session import TEXT, at_bench
+from warden.report.report import queue as queue_report
 from warden.triage.queue import NEWEST, subject
 from warden.work import findings, jobs
 from warden.work.came import Came, unanswered
@@ -53,6 +54,8 @@ def triage(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite
     if a["verdict"] == "unclear":
         return Came("failed", f"{a['title']}\n\n{a['explanation']}")
     number = findings.add(conn, job, base, group, a["verdict"], a["title"], text)
+    if a["verdict"] == "library":
+        queue_report(conn, job["package"], number)
     if a["verdict"] == "harness":
         jobs.add(conn, "harness", job["package"], a["title"], f"Fix the harness, which fails although the library is right: {a['fix']}",
                  f"{a['explanation']}\n\nReproduction: {a['reproduction']}")

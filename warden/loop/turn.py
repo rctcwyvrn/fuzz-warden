@@ -9,6 +9,7 @@ from warden.explore.explore import explore
 from warden.gate.gate import gate
 from warden.merge.branch import up_to_date
 from warden.merge.merge import merge
+from warden.report.report import report
 from warden.review.review import review
 from warden.triage.triage import triage
 from warden.work import jobs
@@ -54,7 +55,7 @@ def turn(conn: sqlite3.Connection, config: Config, settings: Path, program: str 
     say(f"attempt {attempt}, {job['kind']}: {job['package']}: {job['subject']}")
     came = Came("interrupted", "warden stopped it")
     try:
-        does = {"harness": harness, "explore": explore, "triage": triage}[job["kind"]]
+        does = {"harness": harness, "explore": explore, "triage": triage, "report": report}[job["kind"]]
         came = does(conn, config, settings, job, attempt, up_to_date(config), program)
     except Exception as error:
         came = Came("failed", f"{type(error).__name__}: {error}")

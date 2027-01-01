@@ -14,6 +14,7 @@ from warden.cli.status import status
 from warden.cli.verify import verify
 from warden.config import load
 from warden.daemon import run
+from warden.report.report import place
 from warden.soak.soak import soak
 from warden.store.schema import open_store
 from warden.work.findings import listing
@@ -76,6 +77,8 @@ def main() -> None:
             agent(config, args.config, args.once)
         case "findings":
             print(listing(open_store(config.state), args.number))
+            if args.number and (kept := place(config, args.number)).exists():
+                print(f"\nreport: {kept}")
         case "daemon":
             run(config, hours=args.hours)
         case "crashes":
