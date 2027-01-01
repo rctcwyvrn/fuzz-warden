@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 PLAIN = {"100644", "000000"}  # the second: there is no such file on that side
+INSTRUCTIONS = {"claude.md", "claude.local.md", "agents.md", ".claude", ".mcp.json"}
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,8 @@ def forbidden(change: Changed) -> str | None:
     parts = PurePosixPath(change.path).parts
     if change.mode not in PLAIN:
         return "only plain files are allowed: no links, modules or programs"
+    if any(part.lower() in INSTRUCTIONS for part in parts):
+        return "a later session would take this for instructions"
     match parts:
         case ("harnesses", _, _, *_) | ("shared", _, *_) | ("patches", _, *_):
             return None

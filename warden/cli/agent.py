@@ -1,5 +1,6 @@
 """The agent loop: one job after the other, as the budget allows."""
 
+import dataclasses
 import sqlite3
 import time
 from pathlib import Path
@@ -9,6 +10,7 @@ from warden.build.build import commit_of
 from warden.config import Config
 from warden.develop.develop import develop
 from warden.gate.gate import gate
+from warden.review.review import review
 from warden.store.lock import only_daemon
 from warden.store.schema import open_store
 from warden.work import jobs
@@ -37,6 +39,10 @@ def turn(conn: sqlite3.Connection, config: Config, settings: Path, program: str 
             verdict = gate(config, base, made, say=lambda line: print(line, flush=True))
             outcome = "succeeded" if verdict.passes else "failed"
             reason = f"{done.outcome.answer['summary']}\n\nThe gate: {verdict}"
+            if verdict.passes:
+                read = review(conn, config, attempt, base, made, program)
+                outcome = "succeeded" if read.passes else "interrupted" if read.outcome.kind == "limited" else "failed"
+                reason += f"\n\nThe review: {read}"
     except Exception as error:
         outcome, reason = "failed", f"{type(error).__name__}: {error}"
         raise
@@ -54,7 +60,9 @@ def agent(config: Config, settings: Path, once: bool) -> None:
         conn = open_store(config.state)
         jobs.recover(conn)
         while True:
-            if (seconds := wait(conn, config.agent, "developer", time.time())) > 0:
+            # One less, so that the review of what comes of it still fits.
+            room = dataclasses.replace(config.agent, worker_sessions=config.agent.worker_sessions - 1)
+            if (seconds := wait(conn, room, "developer", time.time())) > 0:
                 if once:
                     raise SystemExit(f"no session may start for {seconds / 60:.0f} minutes")
                 time.sleep(min(seconds, 600))

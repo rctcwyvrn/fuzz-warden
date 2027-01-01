@@ -85,8 +85,8 @@ Units end when the user logs out, unless lingering is on: `loginctl enable-linge
 
 An agent will change the harnesses by itself. What exists so far: a list of jobs (`work/`), headless Claude sessions
 (`agent/`), the gate (`gate/`, `warden gate HEAD`), and the harness developer with its tools and brief (`develop/`).
-`warden agent --once` gives it the next job and judges the result. Still missing are the review, merging, and the
-planner. `develop/brief.md` tells the agent what the gate asks: change both together.
+`warden agent --once` gives it the next job and judges the result. What passes is read by a second model that can only refuse (`review/`). Still missing are merging and
+the planner. `develop/brief.md` tells the agent what the gate asks: change both together.
 
 - **A session has no shell.** It has file tools for one directory, and tools of ours from `agent/serve.py`, each of
   which does one thing. Do not add one that runs a command it is given.
