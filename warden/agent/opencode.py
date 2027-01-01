@@ -37,6 +37,8 @@ def document(session, fallback: Fallback, minutes: float) -> tuple[dict, str, st
         {"action": "provider.use", "resource": "*", "effect": "deny"},
         {"action": "provider.use", "resource": provider, "effect": "allow"},
         {"action": "integration.use", "resource": "*", "effect": "deny"},
+        # The provider's key is an integration too. Without this, OpenCode says "Model unavailable".
+        {"action": "integration.use", "resource": provider, "effect": "allow"},
         {"action": "websearch.use", "resource": "*", "effect": "deny"},
         {"action": "plugin.use", "resource": "*", "effect": "deny"},
         {"action": "skill.use", "resource": "*", "effect": "deny"},

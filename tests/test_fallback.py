@@ -3,6 +3,7 @@
 import dataclasses
 import json
 import os
+import socket
 import stat
 import subprocess
 import sys
@@ -73,6 +74,9 @@ def test_document(tmp_path):
     assert doc["providers"][provider]["settings"]["baseURL"] == "http://x/v1"
     assert {"action": "provider.use", "resource": provider, "effect": "allow"} in doc["policies"]
     assert {"action": "provider.use", "resource": "*", "effect": "deny"} in doc["policies"]
+    # The last rule that matches counts, and OpenCode has no model if this one is denied.
+    integrations = [(p["resource"], p["effect"]) for p in doc["policies"] if p["action"] == "integration.use"]
+    assert integrations == [("*", "deny"), (provider, "allow")]
     allowed = {(r["action"], r["resource"]) for r in doc["agents"][agent]["permissions"]}
     assert ("read", "*") in allowed and ("edit", "*") not in allowed
     assert ("external_directory", f"{(tmp_path / 'lib').resolve()}/*") in allowed
@@ -121,6 +125,14 @@ def test_relay(tmp_path):
     finally:
         os.killpg(process.pid, 9)
         process.wait(timeout=5)
+
+
+def test_relay_is_ours(monkeypatch):
+    here, there = socket.socketpair()
+    with here, there:
+        assert relay.ours(here)
+        monkeypatch.setattr(relay.os, "getuid", lambda: -5)
+        assert not relay.ours(here)
 
 
 def test_fallback_run(tmp_path):

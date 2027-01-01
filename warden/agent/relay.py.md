@@ -6,6 +6,7 @@ Carries MCP stdio from OpenCode inside bubblewrap to warden's tool server outsid
 
 ```py-sig
 CLIENT: str  # python -c code run by OpenCode inside the sandbox
+def ours(connection: socket.socket) -> bool
 def serve(connection: socket.socket, command: list[str]) -> None
 def main(argv: list[str] | None = None) -> None
 ```
@@ -17,6 +18,7 @@ SOCKET is an abstract Unix socket name, reachable in the shared network namespac
 
 ```ensures
 READY exists only once SOCKET is listening
+only processes of our own user get a server: every user can see and reach an abstract socket
 each connection gets a server process in this relay's process group
 when either side closes, the other closes and the server is waited for or killed
 ```

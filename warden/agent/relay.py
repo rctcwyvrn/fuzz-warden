@@ -2,6 +2,7 @@
 
 import os
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -31,6 +32,12 @@ thread = threading.Thread(target=take, daemon=True)
 thread.start()
 give()
 """
+
+
+def ours(connection: socket.socket) -> bool:
+    """An abstract socket has no permissions, and every user of the machine can see its name."""
+    _, uid, _ = struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+    return uid == os.getuid()
 
 
 def serve(connection: socket.socket, command: list[str]) -> None:
@@ -88,7 +95,10 @@ def main(argv: list[str] | None = None) -> None:
         ready.write_text("")
         while True:
             connection, _ = listener.accept()
-            serve(connection, command)
+            if ours(connection):
+                serve(connection, command)
+            else:
+                connection.close()
     finally:
         listener.close()
 
