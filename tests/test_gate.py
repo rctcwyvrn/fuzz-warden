@@ -50,7 +50,8 @@ def test_changed(tmp_path):
     base = commit()
     assert problems(changed(tmp_path, base, base)) == ["nothing was changed"]
     (tmp_path / "harnesses/a/mit leerzeichen é.ml").write_text("x")
-    assert problems(changed(tmp_path, base, good := commit())) == []
+    good = commit()
+    assert problems(changed(tmp_path, base, good)) == []
     git("mv", "planted/a/b.patch", "planted/a/c.patch")
     os.symlink("/etc/passwd", tmp_path / "harnesses/a/link")
     found = problems(changed(tmp_path, good, commit()))
