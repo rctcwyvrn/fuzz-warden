@@ -11,7 +11,7 @@ def add_job(config: Config, package: str, subject: str, goal: str, evidence: str
 ```
 
 ```requires
-config.agent is set, with at least 2 worker sessions: one job takes two
+config.agent is set
 no daemon runs with this state directory
 ```
 

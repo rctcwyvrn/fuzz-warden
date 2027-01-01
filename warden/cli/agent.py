@@ -1,6 +1,5 @@
 """The agent loop: one job after the other, as the budget allows."""
 
-import dataclasses
 import sqlite3
 import time
 from pathlib import Path
@@ -60,9 +59,7 @@ def agent(config: Config, settings: Path, once: bool) -> None:
         conn = open_store(config.state)
         jobs.recover(conn)
         while True:
-            # One less, so that the review of what comes of it still fits.
-            room = dataclasses.replace(config.agent, worker_sessions=config.agent.worker_sessions - 1)
-            if (seconds := wait(conn, room, "developer", time.time())) > 0:
+            if (seconds := wait(conn, config.agent, "developer", time.time())) > 0:
                 if once:
                     raise SystemExit(f"no session may start for {seconds / 60:.0f} minutes")
                 time.sleep(min(seconds, 600))

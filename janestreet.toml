@@ -29,7 +29,7 @@ args = ["-J"]
 [agent]
 model = "opus"
 planner_sessions = 12
-worker_sessions = 8
+worker_sessions = 16
 session_minutes = 60
 session_usd = 10
 limit_pause_minutes = 30

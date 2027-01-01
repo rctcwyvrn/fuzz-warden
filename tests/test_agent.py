@@ -118,8 +118,9 @@ def test_budget(conn):
                      (role, now - ago, now - ago + 60, outcome_))
     session("developer", DAY + 1)
     session("developer", 7200)
-    assert wait(conn, agent, "reviewer", now) == 0
-    session("reviewer", 3600)
+    session("reviewer", 5000)
+    assert wait(conn, agent, "developer", now) == 0
+    session("triage", 3600)
     assert wait(conn, agent, "developer", now) == pytest.approx(DAY - 7200)
     assert wait(conn, agent, "planner", now) == 0
     session("planner", 120, "limited")

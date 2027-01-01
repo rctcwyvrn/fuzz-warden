@@ -25,7 +25,7 @@ class Package:
 class Agent:
     model: str
     planner_sessions: int  # in 24 hours
-    worker_sessions: int  # in 24 hours, of all other roles together
+    worker_sessions: int  # in 24 hours, of all other roles together, except reviewers
     session_minutes: float
     session_usd: float  # as Claude Code counts it, also on a subscription
     limit_pause_minutes: float  # after the account's own limit was hit
