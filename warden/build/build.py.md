@@ -26,3 +26,5 @@ commit: (main) => git rev-parse main   # tests/test_pure.py::test_config_and_com
 ## Implementation
 
 `git+file://...?rev=` has nix read the commit and not the working tree. The roots are not named `result*`, which some clean-up tools remove.
+
+One build at a time, on four threads: nix's daemon makes it, outside of any limits that warden has.

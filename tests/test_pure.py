@@ -9,7 +9,8 @@ from warden.config import load
 from warden.planted.bug import parse
 from warden.rotation.score import OVERDUE, History, score
 from warden.target.discover import discover
-from warden.target.identity import keys, test_name as name_of
+from warden.target.identity import keys
+from warden.target.identity import test_name as name_of
 
 SOURCE = '''let helper = 1
 

@@ -24,7 +24,7 @@ def build(conn: sqlite3.Connection, config: Config, package: str, revision: str)
     roots = config.state / "roots"
     roots.mkdir(parents=True, exist_ok=True)
     root = roots / f"{package}-{commit[:12]}"
-    done = nix("build", f"git+file://{config.source}?rev={commit}#{package}", "--out-link", root, "--max-jobs", "1")
+    done = nix("build", f"git+file://{config.source}?rev={commit}#{package}", "--out-link", root, "--max-jobs", "1", "--cores", "4")
     if done.returncode:
         raise SystemExit(f"{package} does not build:\n{done.stderr[-4000:]}")
     carry(conn, config, package, discover(package, root.resolve()), root.resolve())

@@ -18,3 +18,5 @@ root is a GC root for the result
 ## Implementation
 
 Does not register the package, so the daemon never runs something that was only tried.
+
+One build at a time, on four threads: nix's daemon makes it, outside of any limits that warden has.
