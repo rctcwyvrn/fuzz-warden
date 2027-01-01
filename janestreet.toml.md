@@ -10,7 +10,7 @@ Settings for the harnesses of Jane Street's public packages.
 
 The values of OCAMLRUNPARAM come from dune-fuzz's CLAUDE.md. M and o let the garbage collector do less. Two packages on sockets have exceptions, measured on 2026-12-31 with `--state`; the comments give the reasons.
 
-`[agent]` holds first guesses: what a session costs in practice is not measured yet. `warden.toml` has none, as its harnesses are not for an agent to change.
+`[agent]` holds first guesses: what a session costs in practice is not measured yet. `warden.toml` has none, as its harnesses are not for an agent to change. Clover's nix adds `[agent.fallback]` pointing at its Tinfoil proxy and a dedicated age secret; this file can also carry one for the desktop.
 
 ## Assertions
 

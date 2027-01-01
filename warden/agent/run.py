@@ -9,10 +9,12 @@ import subprocess
 import tempfile
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from warden.agent.command import command
+from warden.agent.fallback import run as run_fallback
+from warden.agent.fallback import should_fallback
 from warden.agent.outcome import Outcome, outcome
 from warden.config import Config
 from warden.store.events import record
@@ -39,18 +41,10 @@ def die_with_parent() -> None:
     LIBC.prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
 
 
-def run(conn: sqlite3.Connection, config: Config, session: Session, attempt: int | None = None,
-        program: str = "claude") -> Outcome:
-    minutes = config.agent.session_minutes
-    number = conn.execute("insert into sessions (attempt_id, role, started_at) values (?, ?, ?)",
-                          (attempt, session.role, time.time())).lastrowid
-    record(conn, "session_started", session=number, role=session.role, attempt=attempt)
-    logs = config.state / "sessions"
-    logs.mkdir(parents=True, exist_ok=True, mode=0o700)
-    log = logs / f"{number}-{session.role}.jsonl"
+def _claude(config: Config, session: Session, log: Path, minutes: float, program: str) -> Outcome:
     result = Outcome("failed", None, "warden stopped it")
     try:
-        with tempfile.TemporaryDirectory(dir=logs) as scratch:
+        with tempfile.TemporaryDirectory(dir=log.parent) as scratch:
             system, servers = Path(scratch) / "system", Path(scratch) / "servers"
             system.write_text(session.system)
             served = {"warden": {"command": session.server[0], "args": list(session.server[1:])}} if session.server else {}
@@ -75,6 +69,35 @@ def run(conn: sqlite3.Connection, config: Config, session: Session, attempt: int
                     except ProcessLookupError:
                         pass
                     process.wait()
+    except OSError as error:
+        result = Outcome("failed", None, str(error))
+    return result
+
+
+def run(conn: sqlite3.Connection, config: Config, session: Session, attempt: int | None = None,
+        program: str = "claude") -> Outcome:
+    minutes = config.agent.session_minutes
+    number = conn.execute("insert into sessions (attempt_id, role, started_at) values (?, ?, ?)",
+                          (attempt, session.role, time.time())).lastrowid
+    record(conn, "session_started", session=number, role=session.role, attempt=attempt)
+    logs = config.state / "sessions"
+    logs.mkdir(parents=True, exist_ok=True, mode=0o700)
+    log = logs / f"{number}-{session.role}.jsonl"
+    result = Outcome("failed", None, "warden stopped it")
+    try:
+        result = _claude(config, session, log, minutes, program)
+        if config.agent.fallback and should_fallback(session.role, result):
+            reason = "limit" if result.kind == "limited" else "failed"
+            record(conn, "fallback_started", session=number, role=session.role, reason=reason, detail=result.detail[:500])
+            tried = run_fallback(config, session, log, minutes)
+            cost = result.cost_usd + tried.cost_usd
+            if tried.kind == "answered":
+                result = replace(tried, cost_usd=cost)
+            elif result.kind == "limited":
+                result = Outcome("limited", None, f"{result.detail}; fallback: {tried.detail}", cost)
+            else:
+                result = Outcome(tried.kind, None, f"fallback: {tried.detail}; claude: {result.detail}", cost)
+            record(conn, "fallback_ended", session=number, role=session.role, outcome=result.kind, detail=result.detail[:500])
     except OSError as error:
         result = Outcome("failed", None, str(error))
     finally:
