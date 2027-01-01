@@ -5,6 +5,7 @@ name: turn
 One attempt at one job, whatever kind it is.
 
 ```py-sig
+def reviewed(conn, config, attempt: int, base: str, head: str, program: str) -> Review
 def harness(conn, config, settings: Path, job, attempt: int, base: str, program="claude") -> Came
 def turn(conn, config: Config, settings: Path, program: str = "claude") -> str | None
 ```
@@ -16,6 +17,7 @@ the caller is `apart`
 ```ensures
 each attempt ends with an outcome and a reason, also after an exception
 a change succeeds only if the gate and the review both let it pass
+a change that passed the gate waits up to REVIEW_HOURS for a limited reviewer; then the attempt is interrupted
 suspects of the developer become triage jobs, also if the change fails
 what passes is merged into the agent's branch and is on probation; every change stays on refs/warden/attempt-N
 ```
@@ -23,8 +25,11 @@ what passes is merged into the agent's branch and is on probation; every change 
 ```test
 turn: (a session that changes only a README) => refused, with the gate's reason   # tests/test_develop.py::test_turn
 both: (the gate passes, the review objects) => refused   # tests/test_review.py::test_turn_needs_both
+waits: (the reviewer is limited, then answers) => succeeded, and developed once   # tests/test_review.py::test_waits_for_the_reviewer
 ```
 
 ## Implementation
 
 The review comes last, as the gate refuses more and costs no session.
+
+Nothing else of the agents' runs while a change waits for its review. An interrupted job starts from nothing, so without the wait the fallback could write the same change again and again while Claude is limited.

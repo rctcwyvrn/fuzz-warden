@@ -1,5 +1,6 @@
 """What an agent leaves behind must not reach further than it should."""
 
+import dataclasses
 import json
 import os
 import shutil
@@ -9,9 +10,11 @@ from pathlib import Path
 
 import pytest
 
+from warden.agent import run as running
+from warden.agent.outcome import Outcome
 from warden.build.attempt import attempt
 from warden.campaign.sandbox import sandbox
-from warden.config import load
+from warden.config import Fallback, load
 from warden.develop.bench import Bench
 from warden.develop.develop import develop
 from warden.develop.tree import commit, export, git
@@ -162,6 +165,34 @@ def test_develop(harnesses, tmp_path):
     job, number = jobs.begin(conn)
     assert develop(conn, config, settings, job, number, base, program=str(program)).commit is None
     assert "it was too slow" in (config.state / "attempts" / str(number) / "task").read_text()
+
+
+def test_fallback_starts_anew(harnesses, tmp_path, monkeypatch):
+    settings, config, base = harnesses
+    other = Fallback("opencode", "http://x/v1", "m", tmp_path / "key")
+    config = dataclasses.replace(config, agent=dataclasses.replace(config.agent, fallback=other))
+    conn = open_store(config.state)
+    jobs.add(conn, "harness", "jsonaf", "a subject", "a goal", "some evidence")
+    program = tmp_path / "claude"
+    program.write_text("#!/bin/sh\necho half >> harnesses/jsonaf/README.md\ntouch harnesses/jsonaf/new.ml ../library/new.ml\n"
+                       """echo '{"type": "result", "is_error": true, "api_error_status": 429}'\n""")
+    program.chmod(0o755)
+    seen = []
+
+    def fallback(config, session, log, minutes):
+        readme = (session.directory / "harnesses/jsonaf/README.md").read_text()
+        seen.append(("half" in readme.splitlines(), *(p.exists() for p in (
+            session.directory / "harnesses/jsonaf/new.ml", session.also[0] / "new.ml", session.also[0]))))
+        (session.directory / "harnesses/jsonaf/README.md").write_text(readme + "whole\n")
+        return Outcome("answered", {"changed": True, "summary": "s", "facts": [], "suspects": []}, "")
+
+    monkeypatch.setattr(running, "run_fallback", fallback)
+    job, number = jobs.begin(conn)
+    got = develop(conn, config, settings, job, number, base, program=str(program))
+    assert seen == [(False, False, False, True)]
+    assert git(config.source, "diff", "--name-only", base, got.commit) == "harnesses/jsonaf/README.md"
+    added = [x for x in git(config.source, "diff", base, got.commit).splitlines() if x.startswith("+") and not x.startswith("+++")]
+    assert added == ["+whole"]
 
 
 def test_turn(harnesses, tmp_path):

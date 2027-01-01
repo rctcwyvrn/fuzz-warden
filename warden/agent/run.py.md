@@ -6,13 +6,14 @@ One session: a role, a directory, a task, and a schema that the answer must fit.
 
 ```py-sig
 @dataclass(frozen=True)
-class Session: role: str; directory: Path; system: str; task: str; schema: dict; tools; server; writes: bool; also
+class Session: role: str; directory: Path; system: str; task: str; schema: dict; tools; server; writes: bool; also; reset
 def die_with_parent() -> None
 def run(conn, config: Config, session: Session, attempt: int | None = None, program: str = "claude") -> Outcome
 ```
 
 ```requires
 config.agent is set
+reset, if the session can change anything: it undoes that
 budget.wait returned 0 for this role
 the process has one thread: code runs between fork and exec
 ```
@@ -22,7 +23,8 @@ when it returns, no process of the session's group is left
 if warden dies, the session's main process dies too
 every session has a row, which says how it ended, and a log in state/sessions
 the session's environment has nothing but what KEPT lists and the time limit for tools
-a limited outcome of any role, or a failed explorer, is retried once through fallback when config.agent.fallback is set
+a limited outcome of any role but the reviewer, or a failed explorer, is retried once through fallback when config.agent.fallback is set
+the fallback starts from what `reset` leaves, and not from what Claude did
 one row and one daily-budget slot for the logical session; its cost is the sum of both providers
 ```
 

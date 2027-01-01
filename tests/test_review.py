@@ -3,6 +3,7 @@
 import dataclasses
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -91,7 +92,9 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
         agent.develop.__globals__["Outcome"]("answered", {"summary": "s", "suspects": []}, ""), head)
     monkeypatch.setattr(agent, "develop", lambda *_: made)
     monkeypatch.setattr(agent, "merge", lambda *_: merged.append(1) or 1)
-    merged = []
+    merged, slept = [], []
+    # Not time.sleep itself, which subprocess uses too.
+    monkeypatch.setattr(agent, "time", SimpleNamespace(sleep=slept.append))
     def turn(verdict, **more):
         monkeypatch.setattr(agent, "gate", lambda *_, **__: verdict)
         jobs.add(conn, "harness", "jsonaf", f"{verdict}{more}", "g", "e")
@@ -104,8 +107,30 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
     objected = turn(good, structured_output={"objections": [OBJECTION]})
     assert objected.startswith("failed") and "a wider tolerance" in objected
     assert turn(good, is_error=True, api_error_status=429).startswith("interrupted")
+    assert sum(slept) == agent.REVIEW_HOURS * 3600
     assert turn(good, is_error=True, result="broken").startswith("failed")
     before = conn.execute("select count(*) from sessions").fetchone()[0]
     assert turn(Verdict(["worse"]), structured_output=none).startswith("failed")
     assert conn.execute("select count(*) from sessions").fetchone()[0] == before
     assert merged == [1]
+
+
+def test_waits_for_the_reviewer(change, tmp_path, monkeypatch):
+    config, conn, _, head = change
+    Developed, Outcome = (agent.develop.__globals__[name] for name in ("Developed", "Outcome"))
+    made, slept = [], []
+    monkeypatch.setattr(agent, "develop", lambda *_: made.append(1) or Developed(
+        Outcome("answered", {"summary": "s", "suspects": []}, ""), head))
+    monkeypatch.setattr(agent, "gate", lambda *_, **__: Verdict([], ["more"]))
+    monkeypatch.setattr(agent, "merge", lambda *_: 1)
+
+    def sleep(seconds):
+        slept.append(seconds)
+        if len(slept) == 2:
+            says(tmp_path, structured_output={"objections": []})
+
+    monkeypatch.setattr(agent, "time", SimpleNamespace(sleep=sleep))
+    jobs.add(conn, "harness", "jsonaf", "s", "g", "e")
+    came = agent.turn(conn, config, tmp_path, program=says(tmp_path, is_error=True, api_error_status=429))
+    assert came.startswith("succeeded") and made == [1]
+    assert slept == [config.agent.limit_pause_minutes * 60] * 2

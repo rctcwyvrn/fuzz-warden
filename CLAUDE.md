@@ -102,9 +102,10 @@ The harness repository describes the unpatched libraries in `nix/stock.nix`. Nob
 
 - Each has a `brief.md`, its system prompt. The briefs, the gate's rules and the harness repository's CLAUDE.md must
   agree: agents are refused for following one against the other.
-- A session runs Claude Code. When Claude reports a usage limit on any role, or the reverse engineer (`explore`) fails
+- A session runs Claude Code. When Claude reports a usage limit on any role but the reviewer, or the reverse engineer (`explore`) fails
   (a CVP refusal looks like an ordinary failure), the session is retried once on Tinfoil through OpenCode, if
-  `[agent.fallback]` is set. OpenCode runs in bubblewrap with only the session's directories and a managed config;
+  `[agent.fallback]` is set, in a new workspace (`Session.reset`). A change that passed the gate waits for Claude to
+  review it, up to 6 hours. OpenCode runs in bubblewrap with only the session's directories and a managed config;
   warden's MCP server stays outside and is bridged by a socket (`agent/relay.py`). The answer is parsed from the last
   text step and checked against the session's schema, and the cost cap is enforced from OpenCode's `step_finish` costs.
 - Findings can describe unreported bugs. They stay in the state directory.

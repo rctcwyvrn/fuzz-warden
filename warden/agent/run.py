@@ -8,7 +8,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -35,6 +35,7 @@ class Session:
     server: Sequence[str] = ()  # the command that serves the tools
     writes: bool = False
     also: Sequence[Path] = ()  # other directories for the file tools
+    reset: Callable[[], object] | None = None  # puts all that the session can change back to how it was
 
 
 def die_with_parent() -> None:
@@ -89,6 +90,9 @@ def run(conn: sqlite3.Connection, config: Config, session: Session, attempt: int
         if config.agent.fallback and should_fallback(session.role, result):
             reason = "limit" if result.kind == "limited" else "failed"
             record(conn, "fallback_started", session=number, role=session.role, reason=reason, detail=result.detail[:500])
+            if session.reset:
+                # The next model is not told what this one did, and would take its half of a change for the harness.
+                session.reset()
             tried = run_fallback(config, session, log, minutes)
             cost = result.cost_usd + tried.cost_usd
             if tried.kind == "answered":

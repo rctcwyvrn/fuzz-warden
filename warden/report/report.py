@@ -69,14 +69,18 @@ def report(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite
     found = re.fullmatch(r"finding (\d+)", job["subject"])
     finding = conn.execute("select * from findings where id = ?", (int(found[1]),)).fetchone()
     desk = Desk(config.source, base, config.state / "attempts" / str(attempt))
-    shutil.rmtree(desk.home, ignore_errors=True)
-    desk.files.mkdir(parents=True)
+
+    def start() -> None:
+        shutil.rmtree(desk.home, ignore_errors=True)
+        desk.files.mkdir(parents=True)
+
+    start()
     parts = [f"Package of the harnesses: {finding['package']}", f"# {finding['title']}", finding["text"]]
     if failures := jobs.history(conn, job["id"]):
         parts.append("# Tried before\n\n" + "\n\n".join(f["reason"] for f in failures))
     outcome = run(conn, config, Session(
         role="reporter", directory=desk.files, writes=True, system=BRIEF.read_text(), task="\n\n".join(parts), schema=ANSWER,
-        tools=("source", "check"), server=(sys.executable, "-P", "-c", SERVER, str(config.source), base, str(desk.home))),
+        tools=("source", "check"), reset=start, server=(sys.executable, "-P", "-c", SERVER, str(config.source), base, str(desk.home))),
         attempt, program=program)
     if came := unanswered(outcome):
         return came

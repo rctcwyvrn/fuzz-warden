@@ -39,13 +39,19 @@ def at_bench(conn: sqlite3.Connection, config: Config, settings: Path, *, role: 
     built = build(config.source, base, package, config.state / "attempts" / "roots" / str(attempt))
     if built.path is None:
         return Outcome("failed", None, f"the harness does not build:\n{built.log}"), None
-    space = prepare(home, config.source, base, built.path)
-    space.saved.mkdir()
-    for path in saved:
-        shutil.copyfile(path, space.saved / path.name)
+
+    def start() -> Workspace:
+        sweep(prefix)
+        space = prepare(home, config.source, base, built.path)
+        space.saved.mkdir()
+        for path in saved:
+            shutil.copyfile(path, space.saved / path.name)
+        return space
+
+    space = start()
     session = Session(
         role=role, directory=space.repository, also=(space.library,), writes=writes, system=brief.read_text(),
-        task=task(space), schema=schema, tools=TOOLS,
+        task=task(space), schema=schema, tools=TOOLS, reset=start,
         server=(sys.executable, "-P", "-c", SERVER, str(settings.resolve()), str(home), package, base, prefix))
     try:
         return run(conn, config, session, attempt, program=program), space

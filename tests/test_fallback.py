@@ -41,7 +41,9 @@ def test_answer():
 def test_should_fallback():
     failed, limited, answered = (Outcome(k, None, "") for k in ("failed", "limited", "answered"))
     assert fallback.should_fallback("explorer", failed)
-    assert all(fallback.should_fallback(role, limited) for role in ("planner", "developer", "triage", "reporter", "reviewer"))
+    assert all(fallback.should_fallback(role, limited) for role in ("planner", "developer", "triage", "reporter"))
+    # The model that wrote a change must not be the one that approves it.
+    assert not any(fallback.should_fallback("reviewer", o) for o in (failed, limited, answered))
     assert not fallback.should_fallback("developer", failed)
     assert not fallback.should_fallback("explorer", answered)
     assert not fallback.should_fallback("planner", answered)
@@ -202,7 +204,10 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"text","part":{"text":"
     config = dataclasses.replace(CONFIG, state=tmp_path,
                                  agent=dataclasses.replace(CONFIG.agent, fallback=fallback_settings, session_minutes=1))
     conn = open_store(tmp_path)
-    got = run(conn, config, session(tmp_path), program=str(claude))
+    (tmp_path / "half").write_text("a half-made change")
+    fresh = dataclasses.replace(session(tmp_path), reset=(tmp_path / "half").unlink)
+    got = run(conn, config, fresh, program=str(claude))
+    assert not (tmp_path / "half").exists()
     assert got.kind == "answered" and got.answer == {"ok": True} and got.cost_usd == pytest.approx(0.75)
     rows = conn.execute("select * from sessions").fetchall()
     assert len(rows) == 1 and rows[0]["outcome"] == "answered"

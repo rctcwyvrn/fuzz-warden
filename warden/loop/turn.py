@@ -1,6 +1,7 @@
 """One attempt at the next job, by the agent that it is for."""
 
 import sqlite3
+import time
 from pathlib import Path
 
 from warden.config import Config
@@ -10,14 +11,28 @@ from warden.gate.gate import gate
 from warden.merge.branch import up_to_date
 from warden.merge.merge import merge
 from warden.report.report import report
-from warden.review.review import review
+from warden.review.review import Review, review
 from warden.triage.triage import triage
 from warden.work import jobs
 from warden.work.came import Came, unanswered
 
+REVIEW_HOURS = 6  # longer than the account's limit of 5 hours
+
 
 def say(text: str) -> None:
     print(text, flush=True)
+
+
+def reviewed(conn: sqlite3.Connection, config: Config, attempt: int, base: str, head: str, program: str) -> Review:
+    """Waits while Claude is limited: otherwise a change that the gate has passed would be made all over again."""
+    read, minutes = review(conn, config, attempt, base, head, program), config.agent.limit_pause_minutes
+    for _ in range(int(REVIEW_HOURS * 60 / minutes) if minutes > 0 else 0):
+        if read.outcome.kind != "limited":
+            break
+        say(f"{head} waits {minutes:g} minutes for its review: {read.outcome.detail}")
+        time.sleep(minutes * 60)
+        read = review(conn, config, attempt, base, head, program)
+    return read
 
 
 def harness(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str,
@@ -38,7 +53,7 @@ def harness(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlit
     reason = f"{summary}\n\nThe gate: {verdict}"
     if not verdict.passes:
         return Came("failed", reason, done.commit)
-    read = review(conn, config, attempt, base, done.commit, program)
+    read = reviewed(conn, config, attempt, base, done.commit, program)
     outcome = "succeeded" if read.passes else "interrupted" if read.outcome.kind == "limited" else "failed"
     reason += f"\n\nThe review: {read}"
     if outcome == "succeeded":

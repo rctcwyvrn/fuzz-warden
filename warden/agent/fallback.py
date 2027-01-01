@@ -22,8 +22,9 @@ RELAY = f"import sys; sys.path.insert(0, {str(ROOT)!r}); from warden.agent.relay
 
 
 def should_fallback(role: str, outcome: Outcome) -> bool:
-    """A limit on any role, and any failure of the reverse engineer, which may be a CVP refusal."""
-    return outcome.kind == "limited" or (role == "explorer" and outcome.kind == "failed")
+    """A limit, and any failure of the reverse engineer, which may be a CVP refusal. Never the reviewer: the model that
+    wrote a change would approve it."""
+    return role != "reviewer" and (outcome.kind == "limited" or (role == "explorer" and outcome.kind == "failed"))
 
 
 def _start_relay(session: "Session", scratch: Path, name: str, base: dict[str, str],
