@@ -1,0 +1,44 @@
+"""The tables, and how to open them."""
+
+import sqlite3
+from pathlib import Path
+
+TABLES = """
+create table if not exists builds (
+  id integer primary key, package text not null, commit_id text not null,
+  store_path text not null, built_at real not null,
+  unique (package, commit_id));
+create table if not exists targets (
+  id integer primary key, build_id integer not null references builds,
+  key text not null, fuzzer text not null, location text not null,
+  sequence integer not null, map_size integer not null,
+  unique (build_id, key));
+create table if not exists leases (
+  id integer primary key, target_id integer not null references targets,
+  variant text not null, cpu integer not null, unit text not null unique,
+  manager text not null, started_at real not null,
+  state text not null check (state in ('starting','running','ending','ended','failed')),
+  ended_at real, reason text,
+  first_execs integer, first_edges integer, execs integer, edges integer,
+  progress_at real, cpu_seconds real not null default 0);
+create unique index if not exists one_fuzzer_per_core on leases (cpu)
+  where state in ('starting','running','ending');
+create unique index if not exists one_lease_per_campaign on leases (target_id, variant)
+  where state in ('starting','running','ending');
+create table if not exists samples (
+  lease_id integer not null references leases, at real not null,
+  execs integer not null, edges integer not null, corpus integer not null,
+  crashes integer not null, hangs integer not null, stability real not null);
+create table if not exists events (
+  id integer primary key, at real not null, kind text not null, payload text not null);
+"""
+
+
+def open_store(state: Path) -> sqlite3.Connection:
+    state.mkdir(parents=True, exist_ok=True, mode=0o700)
+    conn = sqlite3.connect(state / "warden.db", timeout=30, autocommit=True)
+    conn.row_factory = sqlite3.Row
+    conn.execute("pragma journal_mode = wal")
+    conn.execute("pragma foreign_keys = on")
+    conn.executescript(TABLES)
+    return conn

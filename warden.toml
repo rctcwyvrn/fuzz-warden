@@ -1,0 +1,35 @@
+# For the desktop. Paths may start with ~.
+state = "~/.local/state/fuzz-warden"
+source = "~/code/dune-fuzz"
+unit_prefix = "warden"
+
+# One fuzzer each. Four physical cores of this machine's six.
+cores = [2, 3, 4, 5]
+memory_max = "2G"
+lease_minutes = 120
+# How long a fuzzer may take to prove that it works, and to go without running anything later.
+grace_seconds = 300
+stall_seconds = 300
+min_stability = 90.0
+# A target that fails this often in a row is left alone until the next build.
+max_failures = 3
+# No target waits longer than this for its next plain lease.
+max_gap_hours = 24
+
+[variants.plain]
+weight = 1.0
+args = []
+
+[variants.values]
+weight = 0.25
+args = ["-r0"]
+
+[variants.state]
+weight = 0.1
+args = ["-J"]
+
+[packages.h2]
+args = ["-t", "200"]
+
+[packages.jsonaf]
+args = []

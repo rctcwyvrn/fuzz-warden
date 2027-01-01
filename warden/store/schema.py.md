@@ -1,0 +1,21 @@
+---
+name: open_store
+---
+
+The store is the only memory of the daemon. Everything that a restart must survive is here.
+
+```py-sig
+def open_store(state: Path) -> sqlite3.Connection
+```
+
+```ensures
+creates the directory, readable by the user only, and the tables if missing
+two live leases never share a core
+two live leases never share a target and variant
+```
+
+## Implementation
+
+The two partial unique indices enforce the last two rules, whatever the code does. Autocommit: each statement is its own transaction unless a caller begins one. Write-ahead logging lets `status` read while the daemon writes.
+
+Lease states: starting, running (verified), ending (to be stopped), ended, failed.

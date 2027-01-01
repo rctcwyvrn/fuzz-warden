@@ -1,0 +1,66 @@
+import subprocess
+from pathlib import Path
+
+from warden.build.build import commit_of
+from warden.campaign.stats import read_stats
+from warden.config import load
+from warden.rotation.score import OVERDUE, History, score
+from warden.target.discover import discover
+from warden.target.identity import keys, test_name as name_of
+
+SOURCE = '''let helper = 1
+
+let%test_unit "parse" =
+  Quickcheck.test
+let%expect_test _ =
+  ()
+let%quick_test prop_x (x : int) =
+let%test_unit ("a \\"quoted\\" one" [@tags "x"]) =
+'''
+
+
+def test_names():
+    assert name_of(SOURCE, 1) is None
+    assert name_of(SOURCE, 3) == name_of(SOURCE, 4) == "parse"
+    assert name_of(SOURCE, 5) is None
+    assert name_of(SOURCE, 7) == "prop_x"
+    assert name_of(SOURCE, 8) == 'a \\"quoted\\" one'
+
+
+def test_keys_survive_edits_above():
+    before = keys("p", [("a.ml:12", "x"), ("a.ml:30", "y")])
+    assert before == keys("p", [("a.ml:112", "x"), ("a.ml:130", "y")]) == ["p/a.ml/x", "p/a.ml/y"]
+    assert keys("p", [("a.ml:12#2", "x"), ("a.ml:12", "x")]) == ["p/a.ml/x~2", "p/a.ml/x"]
+    assert keys("p", [("a.ml:9#10", None), ("a.ml:9#2", None)]) == ["p/a.ml/unnamed~2", "p/a.ml/unnamed"]
+
+
+def history(**changes):
+    return History(**({"weight": 1.0, "hours_since": 2.0, "new_edges": 10, "cpu_hours": 2.0, "running": 0} | changes))
+
+
+def test_score():
+    base = score(history(), 24)
+    assert score(history(new_edges=100), 24) > base
+    assert score(history(hours_since=9.0), 24) > base
+    assert score(history(running=1), 24) < base
+    assert score(history(hours_since=None), 24) > base
+    assert score(history(hours_since=25.0, new_edges=0), 24) > OVERDUE
+    assert score(history(hours_since=25.0, weight=0.1), 24) < OVERDUE
+
+
+def test_half_written_stats(tmp_path):
+    (tmp_path / "s").write_text("fuzzer_pid : 12\nexecs_d")
+    assert read_stats(tmp_path / "s") == {} == read_stats(tmp_path / "none")
+
+
+def test_discover(package):
+    found = {t.key: t for t in discover("jsonaf", package)}
+    assert set(found) == {"jsonaf/sequence/json_text.ml/parse", "jsonaf/sequence/json_text.ml/valid"}
+    assert all(t.map_size == 53175 for t in found.values())
+
+
+def test_config_and_commit():
+    config = load(Path(__file__).parent.parent / "warden.toml")
+    assert config.variants["values"].args == ("-r0",)
+    here = subprocess.run(["git", "-C", config.source, "rev-parse", "main"], capture_output=True, text=True, check=True)
+    assert commit_of(config.source, "main") == here.stdout.strip()

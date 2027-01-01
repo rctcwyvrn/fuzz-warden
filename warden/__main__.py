@@ -1,0 +1,52 @@
+"""python -m warden [--config FILE] build|daemon|status|drain|resume"""
+
+import argparse
+import os
+from pathlib import Path
+
+from warden.build.build import build
+from warden.cli.drain import drain, resume
+from warden.cli.status import status
+from warden.config import load
+from warden.daemon import run
+from warden.soak.soak import soak
+from warden.store.schema import open_store
+
+
+def main() -> None:
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(prog="warden")
+    parser.add_argument("--config", type=Path, default=Path("warden.toml"))
+    commands = parser.add_subparsers(dest="command", required=True)
+    b = commands.add_parser("build", help="build the configured packages from a commit")
+    b.add_argument("--revision", default="main")
+    d = commands.add_parser("daemon", help="run fuzzers until stopped")
+    d.add_argument("--hours", type=float)
+    commands.add_parser("status", help="what runs now")
+    commands.add_parser("drain", help="end all leases, and start no more")
+    commands.add_parser("resume", help="undo drain")
+    s = commands.add_parser("soak", help="break things on purpose while a daemon runs, then report")
+    s.add_argument("--hours", type=float, default=24)
+    s.add_argument("--every-minutes", type=float, default=60)
+    s.add_argument("--daemon-unit", default="warden-daemon.service")
+    args = parser.parse_args()
+    config = load(args.config)
+    match args.command:
+        case "build":
+            conn = open_store(config.state)
+            for package in config.packages:
+                print(package, build(conn, config, package, args.revision))
+        case "daemon":
+            run(config, hours=args.hours)
+        case "status":
+            print(status(config))
+        case "drain":
+            print(drain(config))
+        case "soak":
+            soak(config, args.hours, args.every_minutes, args.daemon_unit)
+        case "resume":
+            resume(config)
+
+
+if __name__ == "__main__":
+    main()

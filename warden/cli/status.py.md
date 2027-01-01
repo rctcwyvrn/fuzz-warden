@@ -1,0 +1,21 @@
+---
+name: status
+---
+
+Says what runs, by looking and not by remembering.
+
+```py-sig
+def status(config: Config) -> str
+```
+
+```ensures
+a lease whose unit has gone is DEAD, whatever the store says
+```
+
+```test
+running: (one lease) => shown   # tests/test_daemon.py::test_adopts_ends_and_drains
+```
+
+## Implementation
+
+Changes nothing, besides creating an empty store if there is none.
