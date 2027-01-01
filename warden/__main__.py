@@ -7,6 +7,7 @@ from pathlib import Path
 from warden.build.build import build
 from warden.cli.drain import drain, resume
 from warden.cli.status import status
+from warden.cli.verify import verify
 from warden.config import load
 from warden.daemon import run
 from warden.soak.soak import soak
@@ -20,6 +21,9 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     b = commands.add_parser("build", help="build the configured packages from a commit")
     b.add_argument("--revision", default="main")
+    v = commands.add_parser("verify", help="start every target once, until it is seen to work")
+    v.add_argument("package", nargs="*")
+    v.add_argument("--variant", default="plain")
     d = commands.add_parser("daemon", help="run fuzzers until stopped")
     d.add_argument("--hours", type=float)
     commands.add_parser("status", help="what runs now")
@@ -36,6 +40,8 @@ def main() -> None:
             conn = open_store(config.state)
             for package in config.packages:
                 print(package, build(conn, config, package, args.revision))
+        case "verify":
+            raise SystemExit(0 if verify(config, args.package, args.variant) else 1)
         case "daemon":
             run(config, hours=args.hours)
         case "status":

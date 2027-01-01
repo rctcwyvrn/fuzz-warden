@@ -14,7 +14,7 @@ path: a TOML file with every key of Config
 
 ```ensures
 state and source have ~ expanded
-raises if a key is missing or unknown, or a core is listed twice
+raises if a key is missing or unknown, or a core is listed twice; every setting of a package may be left out
 ```
 
 ```test

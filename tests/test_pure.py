@@ -1,6 +1,8 @@
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from warden.build.build import commit_of
 from warden.campaign.stats import read_stats
 from warden.config import load
@@ -59,8 +61,21 @@ def test_discover(package):
     assert all(t.map_size == 53175 for t in found.values())
 
 
+def test_package_settings(tmp_path):
+    text = (Path(__file__).parent.parent / "warden.toml").read_text()
+    (tmp_path / "w.toml").write_text(text + '[packages.a]\nenvironment = { X = "1" }\n')
+    assert load(tmp_path / "w.toml").packages["a"].environment == {"X": "1"}
+    (tmp_path / "w.toml").write_text(text + '[packages.a]\nenviroment = { X = "1" }\n')
+    with pytest.raises(ValueError):
+        load(tmp_path / "w.toml")
+    (tmp_path / "w.toml").write_text(text + '[packages.a]\nwithout = ["stat"]\n')
+    with pytest.raises(ValueError):
+        load(tmp_path / "w.toml")
+
+
 def test_config_and_commit():
     config = load(Path(__file__).parent.parent / "warden.toml")
     assert config.variants["values"].args == ("-r0",)
+    assert config.packages["h2"].args == ("-t", "200")
     here = subprocess.run(["git", "-C", config.source, "rev-parse", "main"], capture_output=True, text=True, check=True)
     assert commit_of(config.source, "main") == here.stdout.strip()

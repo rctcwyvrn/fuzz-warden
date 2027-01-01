@@ -1,7 +1,7 @@
 """Reads warden.toml."""
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -10,6 +10,15 @@ class Variant:
     name: str
     weight: float
     args: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Package:
+    args: tuple[str, ...] = ()
+    environment: dict[str, str] = field(default_factory=dict)
+    # Exceptions, for harnesses whose runs differ for a known reason.
+    min_stability: float | None = None
+    without: tuple[str, ...] = ()  # variants that it does not run
 
 
 @dataclass(frozen=True)
@@ -26,7 +35,7 @@ class Config:
     max_failures: int
     max_gap_hours: float
     variants: dict[str, Variant]
-    packages: dict[str, tuple[str, ...]]
+    packages: dict[str, Package]
 
 
 def load(path: Path) -> Config:
@@ -35,7 +44,15 @@ def load(path: Path) -> Config:
         name: Variant(name, float(v["weight"]), tuple(v["args"]))
         for name, v in raw.pop("variants").items()
     }
-    packages = {name: tuple(p["args"]) for name, p in raw.pop("packages").items()}
+    packages = {
+        name: Package(tuple(p.pop("args", ())), p.pop("environment", {}),
+                      p.pop("min_stability", None), tuple(p.pop("without", ())))
+        for name, p in raw["packages"].items()
+    }
+    if unknown := {key for p in raw.pop("packages").values() for key in p}:
+        raise ValueError(f"unknown settings of packages: {sorted(unknown)}")
+    if unknown := {v for p in packages.values() for v in p.without} - variants.keys():
+        raise ValueError(f"no such variants: {sorted(unknown)}")
     for key in ("state", "source"):
         raw[key] = Path(raw[key]).expanduser()
     raw["cores"] = tuple(raw["cores"])

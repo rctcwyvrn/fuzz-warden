@@ -12,7 +12,7 @@ import pytest
 
 from warden.build.register import register
 from warden.campaign import unit as units
-from warden.config import load
+from warden.config import Package, load
 from warden.rotation.candidates import candidates
 from warden.rotation.lease import LIVE, finish, start, watch
 from warden.store.schema import open_store
@@ -60,7 +60,7 @@ def box(tmp_path, package, worker_id):
     config = dataclasses.replace(
         load(ROOT / "warden.toml"), state=tmp_path, unit_prefix=f"wardentest{uuid.uuid4().hex[:8]}",
         cores=(cores[worker % len(cores)],), grace_seconds=25, stall_seconds=15,
-        packages={"jsonaf": ()})
+        packages={"jsonaf": Package()})
     conn = open_store(tmp_path)
     register(conn, "jsonaf", "0" * 40, package)
     yield Box(config, conn)

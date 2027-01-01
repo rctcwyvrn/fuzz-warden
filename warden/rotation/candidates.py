@@ -37,8 +37,8 @@ def candidates(conn: sqlite3.Connection, config: Config, now: float) -> list[Can
             "select variant from leases where target_id = ? and state in"
             " ('starting','running','ending')", (target["id"],))]
         for variant in config.variants.values():
-            if variant.name in live or quarantined(
-                conn, target["id"], variant.name, config.max_failures):
+            if (variant.name in live or variant.name in config.packages[target["package"]].without
+                    or quarantined(conn, target["id"], variant.name, config.max_failures)):
                 continue
             past = conn.execute(
                 "select ended_at, edges, first_edges, cpu_seconds from leases where target_id = ?"

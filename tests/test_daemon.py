@@ -8,7 +8,9 @@ import pytest
 from warden.campaign import unit as units
 from warden.cli.drain import drain, resume
 from warden.cli.status import status
+from warden.config import Package
 from warden.daemon import tick
+from warden.rotation.candidates import candidates
 from warden.rotation.lease import LIVE
 from warden.store.lock import only_daemon
 from warden.store.schema import open_store
@@ -67,6 +69,12 @@ def test_quarantine(box, monkeypatch):
     tick(box.conn, config)
     assert failed == targets * config.max_failures and not live(box)
     assert "QUARANTINED" in status(config)
+
+
+def test_without_a_variant(box):
+    config = dataclasses.replace(box.config, packages={"jsonaf": Package(without=("state",))})
+    found = {c.variant for c in candidates(box.conn, config, time.time())}
+    assert found == {"plain", "values"}
 
 
 def test_one_daemon(tmp_path):

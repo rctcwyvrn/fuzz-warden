@@ -49,9 +49,9 @@ def start(conn: sqlite3.Connection, config: Config, c: Candidate, cpu: int,
         launch(Launch(
             unit=name, store_path=Path(t["store_path"]), fuzzer=t["fuzzer"],
             location=t["location"], variant=c.variant,
-            args=config.packages[t["package"]] + config.variants[c.variant].args,
+            args=config.packages[t["package"]].args + config.variants[c.variant].args,
             directory=home, cpu=cpu, memory_max=config.memory_max,
-            max_seconds=int(config.lease_minutes * 60 + 600), environment=environment or {}))
+            max_seconds=int(config.lease_minutes * 60 + 600), environment=config.packages[t["package"]].environment | (environment or {})))
     except (subprocess.SubprocessError, OSError) as error:
         finish(conn, config, lease, "failed", f"systemd did not start it: {error}")
     return lease
@@ -81,12 +81,12 @@ def watch(conn: sqlite3.Connection, config: Config, lease: sqlite3.Row, manager:
         return finish(conn, config, number, "ended" if ended else "failed", lease["reason"])
 
     home = directory(config, lease["store_path"], lease["key"])
-    args = config.packages[lease["package"]] + config.variants[lease["variant"]].args
+    args = config.packages[lease["package"]].args + config.variants[lease["variant"]].args
     seen = observe(lease["unit"], home / "out" / lease["variant"] / "fuzzer_stats")
     wrong = problems(seen, Expected(
         binary=f"{lease['store_path']}/bin/{lease['fuzzer']}", sequence=bool(lease["sequence"]),
         map_size=lease["map_size"], args=args, cpu=lease["cpu"],
-        min_stability=config.min_stability))
+        min_stability=config.packages[lease["package"]].min_stability or config.min_stability))
     if wrong:
         return finish(conn, config, number, "failed", "; ".join(wrong))
 

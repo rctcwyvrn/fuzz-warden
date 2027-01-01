@@ -12,7 +12,7 @@ A lease is a fuzzer on a core for a while. This starts, watches and ends them.
 
 ## Implementation
 
-A lease is in the store before its unit exists, so a crash in between leaves a lease whose unit is gone, and never an unknown fuzzer. It becomes `running` only after its run count has grown between two looks. `finish` can take 30 s for a frozen fuzzer, and the other leases wait for it. A restart of systemd ends leases without blame, so that reboots do not lead to quarantine.
+A lease is in the store before its unit exists, so a crash in between leaves a lease whose unit is gone, and never an unknown fuzzer. It becomes `running` only after its run count has grown between two looks. A package's own `min_stability` and `environment` take the place of the general ones. `finish` can take 30 s for a frozen fuzzer, and the other leases wait for it. A restart of systemd ends leases without blame, so that reboots do not lead to quarantine.
 
 ## Assertions
 

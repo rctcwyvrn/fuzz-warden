@@ -1,0 +1,53 @@
+# The harnesses in fuzz-warden-janestreet-public-2027, on the desktop.
+state = "~/.local/state/fuzz-warden-janestreet"
+source = "~/code/fuzz-warden-janestreet-public-2027"
+unit_prefix = "wardenjs"
+
+# Two of them for now: the other four belong to warden.toml until its soak is over.
+cores = [6, 7]
+memory_max = "4G"
+lease_minutes = 120
+grace_seconds = 300
+stall_seconds = 300
+min_stability = 90.0
+max_failures = 3
+max_gap_hours = 24
+
+[variants.plain]
+weight = 1.0
+args = []
+
+[variants.values]
+weight = 0.25
+args = ["-r0"]
+
+[variants.state]
+weight = 0.1
+args = ["-J"]
+
+# Async: a larger minor heap makes it faster, and for RPC no backtraces make it more stable.
+[packages.async_rpc_kernel]
+environment = { OCAMLRUNPARAM = "M=200,o=400,b=0" }
+
+# It waits for real sockets, so what arrives first varies: 73 to 78% of counters are stable.
+[packages.async_rpc_websocket]
+environment = { OCAMLRUNPARAM = "M=200,o=400,b=0" }
+min_stability = 65.0
+without = ["state"]
+
+[packages.async_websocket]
+environment = { OCAMLRUNPARAM = "M=200,o=400" }
+
+[packages.async_websocket-memory]
+environment = { OCAMLRUNPARAM = "M=200,o=400" }
+
+# It counts its runs, to collect garbage every 64, and -J takes that for runs that affect each other.
+[packages.async_smtp]
+environment = { OCAMLRUNPARAM = "M=200,o=400" }
+without = ["state"]
+
+[packages.email_message]
+[packages.jsonaf]
+[packages.simple_xml]
+[packages.sexp]
+[packages.memtrace]

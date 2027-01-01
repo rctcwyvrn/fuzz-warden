@@ -4,7 +4,8 @@ The command line.
 
 ## Interface
 
-- `python -m warden [--config FILE] build|daemon|status|drain|resume|soak`
+- `python -m warden [--config FILE] build|verify|daemon|status|drain|resume|soak`
+- `verify [PACKAGE...] [--variant V]`: exits with 0 if every target works
 - `build --revision R`: all configured packages, from a commit
 
 ## Implementation

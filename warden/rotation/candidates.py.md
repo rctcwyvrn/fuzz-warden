@@ -10,7 +10,7 @@ def quarantined(conn, target_id: int, variant: str, limit: int) -> bool
 ```
 
 ```ensures
-leaves out what has a live lease, and what failed max_failures times in a row
+leaves out variants that the package is `without`, what has a live lease, and what failed max_failures times in a row
 ```
 
 ```test

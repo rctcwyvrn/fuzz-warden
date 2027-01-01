@@ -1,0 +1,16 @@
+## Function
+
+Settings for the harnesses of Jane Street's public packages.
+
+## Interface
+
+- Like `warden.toml`, with a state directory and a unit prefix of its own
+
+## Implementation
+
+The values of OCAMLRUNPARAM come from dune-fuzz's CLAUDE.md. M and o let the garbage collector do less. Two packages on sockets have exceptions, measured on 2026-12-31 with `--state`; the comments give the reasons.
+
+## Assertions
+
+- Shares no core, state directory or unit prefix with another config that runs at the same time
+- Names every file in the harness repository's `packages/`
