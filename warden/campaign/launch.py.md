@@ -20,4 +20,4 @@ says nothing about whether the fuzzer works
 
 ## Implementation
 
-All variants of a campaign write below one `out`, so AFL++ shares their finds. They all are `-S`. The core is set with CPUAffinity because user units cannot set AllowedCPUs. SIGINT makes afl-fuzz write its last stats; what does not react is killed after 30 s. RuntimeMaxSec ends a lease if no daemon does.
+All variants of a campaign write below one `out`, so AFL++ shares their finds. They all are `-S`. The core is set with CPUAffinity because user units cannot set AllowedCPUs. The fuzzer runs in the sandbox, where it sees its directory and `inputs`. `stop` lets afl-fuzz write its last stats; what does not react is killed after 30 s. RuntimeMaxSec ends a lease if no daemon does.

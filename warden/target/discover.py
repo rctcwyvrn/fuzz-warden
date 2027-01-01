@@ -5,6 +5,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from warden.campaign.sandbox import sandbox
 from warden.target.identity import keys, test_name
 from warden.target.map_size import map_size
 
@@ -21,7 +22,7 @@ class Target:
 def takes_sequence(fuzzer: Path, location: str) -> bool:
     with tempfile.TemporaryDirectory() as work:
         code = subprocess.run(
-            [fuzzer, f"--target={location}", "--takes-sequence"],
+            sandbox([fuzzer, f"--target={location}", "--takes-sequence"], Path(work)),
             check=False, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60,
         ).returncode
     if code not in (0, 1):

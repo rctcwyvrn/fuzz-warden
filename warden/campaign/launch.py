@@ -5,6 +5,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from warden.campaign.sandbox import sandbox
+
 
 @dataclass(frozen=True)
 class Launch:
@@ -19,6 +21,7 @@ class Launch:
     memory_max: str
     max_seconds: int
     environment: dict[str, str] = field(default_factory=dict)
+    inputs: Path | None = None  # to start from, in place of the usual seeds
 
 
 def launch(l: Launch) -> None:
@@ -41,7 +44,7 @@ def launch(l: Launch) -> None:
         "Nice": 10,
         # In case the daemon is not there to end the lease.
         "RuntimeMaxSec": l.max_seconds,
-        # afl-fuzz writes its last stats on SIGINT; what then remains is killed.
+        # This reaches only the sandbox. See stop for how afl-fuzz writes its last stats.
         "KillSignal": "SIGINT",
         "KillMode": "mixed",
         "TimeoutStopSec": 30,
@@ -52,7 +55,9 @@ def launch(l: Launch) -> None:
         ["systemd-run", "--user", "--quiet", f"--unit={l.unit}", "--slice=warden.slice"]
         + [f"--property={k}={v}" for k, v in properties.items()]
         + [f"--setenv={k}={v}" for k, v in environment.items()]
-        + ["--", str(l.store_path / "bin/fuzz"), l.fuzzer, f"--target={l.location}",
-           "-o", "out", "-S", l.variant, *l.args],
+        + ["--", *sandbox(
+            [l.store_path / "bin/fuzz", l.fuzzer, f"--target={l.location}", "-o", "out", "-S", l.variant, *l.args,
+             *(("-i", l.inputs.resolve()) if l.inputs else ())],
+            l.directory, (l.inputs,) if l.inputs else ())],
         check=True, capture_output=True, text=True, timeout=90,
     )

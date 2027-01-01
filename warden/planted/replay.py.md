@@ -16,4 +16,4 @@ it takes at most 30 s and 8 GB of address space
 
 ## Implementation
 
-The exit status decides: a replay that was killed prints the same as one that passes.
+Runs in the sandbox. The exit status decides: a replay that was killed prints the same as one that passes.

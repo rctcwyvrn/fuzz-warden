@@ -54,7 +54,7 @@ def hunt(config: Config, bug: Bug, planted: Path, clean: Path, inputs: Path, cpu
     try:
         launch(Launch(
             unit=unit, store_path=planted, fuzzer=with_bug[1].fuzzer, location=with_bug[1].location,
-            variant="plain", args=(*settings.args, "-i", str(inputs)), directory=home, cpu=cpu, memory_max=config.memory_max,
+            variant="plain", args=settings.args, inputs=inputs, directory=home, cpu=cpu, memory_max=config.memory_max,
             max_seconds=int(seconds) + 120,
             # An input may meet the bug at once. That counts.
             environment=settings.environment | {

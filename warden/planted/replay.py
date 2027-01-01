@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from warden.campaign.sandbox import sandbox
+
 MEMORY = 8 << 30
 SECONDS = 30
 
@@ -20,7 +22,7 @@ def replay(store_path: Path, fuzzer: str, location: str, crash: Path) -> tuple[b
     with tempfile.TemporaryDirectory() as work:
         try:
             done = subprocess.run(
-                [store_path / "bin/fuzz", fuzzer, f"--target={location}", crash.resolve()],
+                sandbox([store_path / "bin/fuzz", fuzzer, f"--target={location}", crash.resolve()], Path(work), (crash,)),
                 check=False, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 timeout=SECONDS, preexec_fn=limit)
         except subprocess.TimeoutExpired:

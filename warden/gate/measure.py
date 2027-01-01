@@ -5,6 +5,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from warden.campaign.sandbox import sandbox
 from warden.campaign.short import short
 from warden.config import Config
 from warden.crashes.error import error_of
@@ -40,8 +41,8 @@ def branches_in(lcov: str, leave_out: set[str]) -> frozenset[str]:
 def covered(store_path: Path, target: Target, campaign: Path) -> frozenset[str]:
     with tempfile.TemporaryDirectory() as work:
         done = subprocess.run(
-            [store_path / "bin/fuzz", target.fuzzer, f"--target={target.location}", "--coverage", "out",
-             campaign.resolve()],
+            sandbox([store_path / "bin/fuzz", target.fuzzer, f"--target={target.location}", "--coverage", "out",
+                     campaign.resolve()], Path(work), (campaign,)),
             check=False, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
         if done.returncode:
             raise RuntimeError(f"{target.key}: no coverage: {done.stdout.decode(errors='replace')[-500:]}")

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from warden.campaign.cores import Cores
+from warden.campaign.short import short
 from warden.gate.affected import affected
 from warden.gate.bugs import Judgement, judge
 from warden.gate.change import Changed, changed, forbidden, problems
@@ -170,3 +171,10 @@ def test_measure(box, package):
     got = measure(box.config, "jsonaf", target, package, box.config.state / "m", box.config.cores[0], 12)
     assert got.speed > 100 and len(got.branches) > 50 and got.errors == {}
     assert not any(b.startswith("sequence/") for b in got.branches)
+
+
+def test_short_has_the_last_stats(box, package):
+    """It writes them every 10 seconds, and once more at the end."""
+    target = discover("jsonaf", package)[0]
+    stats = short(box.config, "jsonaf", target, package, box.config.state / "s", box.config.cores[0], 16)
+    assert int(stats["run_time"]) >= 13

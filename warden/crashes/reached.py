@@ -4,6 +4,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from warden.campaign.sandbox import sandbox
+
 SOURCE = "/share/coverage/source/"
 
 
@@ -29,7 +31,7 @@ def reached(store_path: Path, fuzzer: str, location: str, data: bytes) -> frozen
     with tempfile.TemporaryDirectory() as work:
         (Path(work) / "input").write_bytes(data)
         done = subprocess.run(
-            [store_path / "bin/fuzz", fuzzer, f"--target={location}", "--coverage", "out", "input"],
+            sandbox([store_path / "bin/fuzz", fuzzer, f"--target={location}", "--coverage", "out", "input"], Path(work)),
             check=False, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
         if done.returncode:
             raise RuntimeError(f"no coverage: {done.stdout.decode(errors='replace')[-500:]}")
