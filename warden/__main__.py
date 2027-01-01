@@ -1,7 +1,8 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|job|agent|findings|daemon|crashes|status|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|agent|findings|daemon|crashes|status|drain|resume|soak"""
 
 import argparse
 import os
+import time
 from pathlib import Path
 
 from warden.build.build import build
@@ -9,6 +10,8 @@ from warden.cli.agent import add_job, agent
 from warden.cli.crashes import crashes
 from warden.cli.drain import drain, resume
 from warden.cli.gate import gate
+from warden.cli.jobs import in_full
+from warden.cli.jobs import listing as jobs
 from warden.cli.planted import planted
 from warden.cli.status import status
 from warden.cli.verify import verify
@@ -42,6 +45,8 @@ def main() -> None:
     j = commands.add_parser("job", help="add a job for the agent")
     for name in ("package", "subject", "goal", "evidence"):
         j.add_argument(name)
+    w = commands.add_parser("jobs", help="what came of the agents' jobs; can describe unreported bugs")
+    w.add_argument("number", nargs="?", type=int)
     a = commands.add_parser("agent", help="work on the jobs, and judge what comes of it")
     a.add_argument("--once", action="store_true")
     f = commands.add_parser("findings", help="what triage decided; can describe unreported bugs")
@@ -73,6 +78,9 @@ def main() -> None:
             raise SystemExit(0 if gate(config, args.head, args.base, args.compare_seconds, args.hunt_seconds) else 1)
         case "job":
             add_job(config, args.package, args.subject, args.goal, args.evidence)
+        case "jobs":
+            conn = open_store(config.state)
+            print(jobs(conn, time.time()) if args.number is None else in_full(conn, args.number))
         case "agent":
             agent(config, args.config, args.once)
         case "findings":

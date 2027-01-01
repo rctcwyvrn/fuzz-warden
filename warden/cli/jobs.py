@@ -1,0 +1,34 @@
+"""The agents' jobs: what each has come to, or one in full."""
+
+import sqlite3
+import time
+
+
+def clock(at: float) -> str:
+    return time.strftime("%m-%d %H:%M", time.localtime(at))
+
+
+def listing(conn: sqlite3.Connection, now: float) -> str:
+    """In the order in which they are, or were, taken."""
+    lines = []
+    for j in conn.execute("select * from jobs order by id").fetchall():
+        tries = conn.execute("select * from attempts where job_id = ? order by id", (j["id"],)).fetchall()
+        what = f"{j['id']:3} {j['state']:8} {j['kind']:8} {j['package']}: {j['subject']}"
+        if tries:
+            last = tries[-1]
+            came = last["outcome"] or f"at work for {(now - last['started_at']) / 60:.0f} min"
+            what += f" ({len(tries)} tried; attempt {last['id']}: {came})"
+        lines.append(what)
+    return "\n".join(lines) or "none"
+
+
+def in_full(conn: sqlite3.Connection, number: int) -> str:
+    job = conn.execute("select * from jobs where id = ?", (number,)).fetchone()
+    if job is None:
+        raise SystemExit(f"there is no job {number}")
+    parts = [f"job {number}, {job['state']}: {job['kind']}, {job['package']}: {job['subject']}", f"Goal: {job['goal']}",
+             f"Why: {job['evidence']}"]
+    for a in conn.execute("select * from attempts where job_id = ? order by id", (number,)):
+        ended = f" to {clock(a['ended_at'])}, {a['outcome']}" if a["ended_at"] else ", at work"
+        parts.append(f"# Attempt {a['id']}, {clock(a['started_at'])}{ended}" + (f"\n\n{a['reason']}" if a["reason"] else ""))
+    return "\n\n".join(parts)

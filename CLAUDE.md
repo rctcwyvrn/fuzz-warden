@@ -37,6 +37,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     planted [PACKAGE | PACKAGE/BUG ...] [--seconds S]   # show that checks notice the bugs planted for them
     gate HEAD [--base B]                     # may this change to the harnesses be merged? Merges nothing
     job PACKAGE SUBJECT GOAL EVIDENCE        # add a job for the agent
+    jobs [NUMBER]                            # what came of them, and what waits
     agent [--once]                           # work on the jobs, and merge what passes
     findings [NUMBER]                        # what triage decided
     daemon [--hours H]                       # needs `build` first

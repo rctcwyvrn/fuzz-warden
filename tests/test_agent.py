@@ -18,6 +18,7 @@ from warden.agent.command import command
 from warden.agent.outcome import outcome
 from warden.agent.run import Session, run
 from warden.agent.serve import LONGEST, Tool, serve
+from warden.cli.jobs import in_full, listing
 from warden.config import load
 from warden.store.schema import open_store
 from warden.work import facts, jobs
@@ -217,3 +218,19 @@ def test_serve():
     assert "no such bug" in got[3]["result"]["content"][0]["text"]
     assert all(g["result"]["isError"] for g in got[3:6]) and "error" in got[7]
     assert len(got[6]["result"]["content"][0]["text"]) < LONGEST + 100
+
+
+def test_jobs_are_listed(conn):
+    assert listing(conn, 0) == "none"
+    for subject in ("first", "second"):
+        jobs.add(conn, "harness", "jsonaf", subject, "a goal", "some evidence")
+    _, number = jobs.begin(conn)
+    jobs.end(conn, number, "failed", "it was too slow")
+    _, number = jobs.begin(conn)
+    first, second = listing(conn, time.time() + 300).splitlines()
+    assert "running" in first and "jsonaf: first (2 tried; attempt 2: at work for 5 min)" in first
+    assert "waiting" in second and second.endswith("jsonaf: second")
+    said = in_full(conn, 1)
+    assert "a goal" in said and "it was too slow" in said and "Attempt 2" in said and said.endswith("at work")
+    with pytest.raises(SystemExit, match="no job 9"):
+        in_full(conn, 9)
