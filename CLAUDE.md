@@ -35,6 +35,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     build [--revision R]                     # every configured package, from a commit
     verify [PACKAGE...] [--variant V]        # start each target until it is seen to work
     planted [PACKAGE | PACKAGE/BUG ...] [--seconds S]   # show that checks notice the bugs planted for them
+    gate HEAD [--base B]                     # may this change to the harnesses be merged? Merges nothing
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
     status                                   # asks systemd and /proc, not only the store
@@ -44,7 +45,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     python -m pytest -q -n 4 --dist worksteal tests     # real fuzzers; one or two minutes
     ruff check --line-length 110 warden
 
-All inside `nix-shell`. `verify`, `planted` and the daemon need the state directory for themselves and refuse to share it.
+All inside `nix-shell`. `verify`, `planted`, `gate` and the daemon need the state directory for themselves and refuse to share it.
 
 The tests build dune-fuzz's `jsonaf` from `~/code/dune-fuzz`, or from where `DUNE_FUZZ` says. They need a systemd user
 session, and use state directories and unit names of their own, so a daemon can go on meanwhile.
@@ -77,6 +78,21 @@ Every key is required and unknown ones are errors, so that a typo cannot become 
 7. `store/` is the database. Everything that a restart must survive is there. `soak/` tests all this for a day.
 
 Units end when the user logs out, unless lingering is on: `loginctl enable-linger`.
+
+## The agent loop, in progress
+
+An agent will change the harnesses by itself. What exists so far: a list of jobs (`work/`), headless Claude sessions
+(`agent/`), the gate (`gate/`, `warden gate HEAD`) and the agent's directory (`develop/`). Still missing are its
+tools and brief, the review, merging, and the planner.
+
+- **A session has no shell.** It has file tools for one directory, and tools of ours from `agent/serve.py`, each of
+  which does one thing. Do not add one that runs a command it is given.
+- **The gate decides, not a model.** An agent cannot change the gate, nor the planted bugs that it judges by. A review
+  by a second model can refuse a change, and never let one pass.
+- **What an agent wrote is never trusted.** Its harnesses run in `campaign/sandbox.py`: no network, no home directory.
+  git never runs with its directory as a repository. Its commits are on no branch until they are merged.
+- **Every refusal has a reason** that is written for the next attempt, and kept.
+- **The login is shared with a person.** Limits per day are counted in the store, so a restart does not reset them.
 
 ## Easy to break
 
