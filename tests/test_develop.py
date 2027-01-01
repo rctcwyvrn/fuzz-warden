@@ -11,13 +11,13 @@ import pytest
 
 from warden.build.attempt import attempt
 from warden.campaign.sandbox import sandbox
-from warden.cli.agent import turn
 from warden.config import load
 from warden.develop.bench import Bench
 from warden.develop.develop import develop
 from warden.develop.tree import commit, export, git
 from warden.develop.unreached import by_file, lines, summary
 from warden.develop.workspace import prepare
+from warden.loop.turn import turn
 from warden.store.schema import open_store
 from warden.work import facts, jobs
 

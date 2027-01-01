@@ -47,8 +47,10 @@ which side is right from the library's documentation and tests, not from its cod
 
 - If the harness is wrong, fix the cause. Do not skip inputs to make it quiet.
 - If the library is lenient on purpose, let the model be lenient in exactly this, and say where the library says so.
-- If you come to think that the library is wrong, you have found a bug. Do not hide it, and do not write about it in
-  any file. Say so in your answer, with the error, the input and your reasons, and take the check out of your change.
+- If you come to think that the library is wrong, you have found a bug. Say so in your answer under suspects, with the
+  error, the input and your reasons; somebody else will judge it. Keep the check, and let the harness skip exactly this
+  case unless the variable <NAME>_KNOWN is 1, as CLAUDE.md asks. No file may say more about it than "a known problem",
+  and the README names the variable. A skip that is wider than the failure, or has no variable, is refused.
 
 Stop when the change is good, or when you see that the idea does not work. An honest "this does not work, because" is a
 good result; a check that cannot fail is not. Leave no traces of experiments in the files.

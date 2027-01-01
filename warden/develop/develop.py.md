@@ -8,7 +8,6 @@ Gives a job to the harness developer, and turns what it leaves into a commit for
 @dataclass(frozen=True)
 class Developed: outcome: Outcome; commit: str | None
 def task(job, failures, known, library: Path) -> str
-def sweep(prefix: str) -> None
 def develop(conn, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str, program: str = "claude") -> Developed
 ```
 

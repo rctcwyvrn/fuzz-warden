@@ -1,4 +1,4 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|job|agent|daemon|crashes|status|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|agent|findings|daemon|crashes|status|drain|resume|soak"""
 
 import argparse
 import os
@@ -16,6 +16,7 @@ from warden.config import load
 from warden.daemon import run
 from warden.soak.soak import soak
 from warden.store.schema import open_store
+from warden.work.findings import listing
 
 
 def main() -> None:
@@ -42,6 +43,8 @@ def main() -> None:
         j.add_argument(name)
     a = commands.add_parser("agent", help="work on the jobs, and judge what comes of it")
     a.add_argument("--once", action="store_true")
+    f = commands.add_parser("findings", help="what triage decided; can describe unreported bugs")
+    f.add_argument("number", nargs="?", type=int)
     d = commands.add_parser("daemon", help="run fuzzers until stopped")
     d.add_argument("--hours", type=float)
     c = commands.add_parser("crashes", help="put new crashes and hangs into groups")
@@ -71,6 +74,8 @@ def main() -> None:
             add_job(config, args.package, args.subject, args.goal, args.evidence)
         case "agent":
             agent(config, args.config, args.once)
+        case "findings":
+            print(listing(open_store(config.state), args.number))
         case "daemon":
             run(config, hours=args.hours)
         case "crashes":

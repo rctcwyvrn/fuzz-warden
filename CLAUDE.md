@@ -38,6 +38,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     gate HEAD [--base B]                     # may this change to the harnesses be merged? Merges nothing
     job PACKAGE SUBJECT GOAL EVIDENCE        # add a job for the agent
     agent [--once]                           # work on the jobs; merges nothing yet
+    findings [NUMBER]                        # what triage decided
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
     status                                   # asks systemd and /proc, not only the store
@@ -83,19 +84,20 @@ Units end when the user logs out, unless lingering is on: `loginctl enable-linge
 
 ## The agent loop, in progress
 
-An agent will change the harnesses by itself. What exists so far: a list of jobs (`work/`), headless Claude sessions
-(`agent/`), the gate (`gate/`, `warden gate HEAD`), and the harness developer with its tools and brief (`develop/`).
-`warden agent --once` gives it the next job and judges the result. What passes is read by a second model that can only refuse (`review/`). The agent and
-`warden gate` have a lock and cores of their own (`[agent]`), so campaigns go on. Still missing are merging and the planner. `develop/brief.md` tells the agent what the gate asks: change both together.
+`warden agent [--once]` runs beside the daemon, with a lock and cores of its own (`[agent]` in the settings). Each step
+(`cli/agent.py`) groups new crashes, plans if nothing waits, and does one job (`loop/turn.py`):
 
-- **A session has no shell.** It has file tools for one directory, and tools of ours from `agent/serve.py`, each of
-  which does one thing. Do not add one that runs a command it is given.
-- **The gate decides, not a model.** An agent cannot change the gate, nor the planted bugs that it judges by. A review
-  by a second model can refuse a change, and never let one pass.
-- **What an agent wrote is never trusted.** Its harnesses run in `campaign/sandbox.py`: no network, no home directory.
-  git never runs with its directory as a repository. Its commits are on no branch until they are merged.
-- **Every refusal has a reason** that is written for the next attempt, and kept.
-- **The login is shared with a person.** Limits per day are counted in the store, so a restart does not reset them.
+| Agent | Directory | Gives |
+|---|---|---|
+| planner | `plan/` | up to three jobs, from a digest that no model made |
+| harness developer | `develop/` | a change, which the gate (`gate/`) measures and a reviewer (`review/`) may refuse |
+| reverse engineer | `explore/` | ideas, which the planner can make jobs of |
+| triage | `triage/` | a verdict on every group of crashes and every suspect: `warden findings` |
+
+- Each has a `brief.md`, its system prompt. The briefs, the gate's rules and the harness repository's CLAUDE.md must
+  agree: agents are refused for following one against the other.
+- Findings can describe unreported bugs. They stay in the state directory.
+- Still missing: merging and probation, the reporter, concolic execution.
 
 ## Easy to break
 

@@ -34,6 +34,8 @@ bench: (jsonaf: build, fuzz, unreached, replay of nonsense) => results, and erro
 
 ## Implementation
 
+`unreached` prefers the daemon's campaign of the same build, which has run for days, to a short run.
+
 Errors are exceptions, and `serve` turns them into answers. They say what to do next, since the agent has nothing else to go by.
 
 Builds are of a commit that is on no branch. nix runs what the agent wrote in its own sandbox, and cannot read files outside of the commit when it evaluates.

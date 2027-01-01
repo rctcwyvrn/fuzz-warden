@@ -16,8 +16,9 @@ class Judgement:
     better: list[str]  # those of them that the old harness misses
 
 
-def judge(old: list[Bug], new: list[Bug], *, with_new: Hunt, with_old: Hunt, same: Callable[[str], bool]) -> Judgement:
-    """[old] and [new] are the bugs of each side. [same] says if a package's harness did not change."""
+def judge(old: list[Bug], new: list[Bug], *, with_new: Hunt, with_old: Hunt, anywhere: Hunt,
+          same: Callable[[str], bool]) -> Judgement:
+    """[anywhere] is the old harness too, with all of its targets and checks. [old] and [new] are the bugs of each side. [same] says if a package's harness did not change."""
     def name(bug: Bug) -> str:
         return f"{bug.package}/{bug.name}"
 
@@ -37,5 +38,5 @@ def judge(old: list[Bug], new: list[Bug], *, with_new: Hunt, with_old: Hunt, sam
                  for b in known if still[name(b)].noticed]
     armed = [b for b in added if outcomes[name(b)].noticed]
     compared = [b for b in armed if not same(b.package)]
-    already = with_old(compared) if compared else {}
+    already = anywhere(compared) if compared else {}
     return Judgement(problems, [name(b) for b in armed], [name(b) for b in compared if not already[name(b)].noticed])

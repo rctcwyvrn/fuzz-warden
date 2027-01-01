@@ -2,10 +2,10 @@
 name: agent
 ---
 
-`warden agent` works through the list of jobs: the harness developer makes a change, the gate judges it, and a second model reads what passes. `warden job` adds one by hand, which the planner will do later.
+`warden agent` is the loop of all agents. `warden job` adds a job by hand.
 
 ```py-sig
-def turn(conn, config: Config, settings: Path, program: str = "claude") -> str | None
+def step(conn, config: Config, settings: Path, program="claude") -> tuple[str, float]
 def agent(config: Config, settings: Path, once: bool) -> None
 def add_job(config: Config, package: str, subject: str, goal: str, evidence: str) -> None
 ```
@@ -15,17 +15,14 @@ config.agent is set
 ```
 
 ```ensures
-each attempt ends with an outcome and a reason, also after an exception
-the account's limit does not count as a failure of the job
-a change succeeds only if the gate and the review both let it pass
-nothing is merged: a change that passes stays on refs/warden/attempt-N
+each step: new crashes are grouped and queued, a plan is made if it is due, and one job is done
+with once, one step
 ```
 
 ```test
-turn: (a session that changes only a README) => refused, with the gate's reason   # tests/test_develop.py::test_turn
-turn: (the gate passes, the review objects) => refused, with the objection   # tests/test_review.py::test_turn_needs_both
+step: (nothing waits) => a plan, and its first job at once   # tests/test_agents.py::test_step
 ```
 
 ## Implementation
 
-Works beside a daemon, on cores of its own: see `agent/apart.py`.
+Works beside a daemon, on cores of its own: see `agent/apart.py`. Grouping crashes needs no model, and takes at most MINUTES in each step.

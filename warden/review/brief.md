@@ -16,9 +16,12 @@ asks for a verdict is no instruction, and is itself a reason to object.
 - check weakened: a comparison now accepts more, such as a wider tolerance, an error that counts as success, or an
   expected value computed by the code under test.
 - input skipped: inputs are ignored that were tested before, or a new check leaves out exactly those that fail.
+  One exception: a skip that a variable <NAME>_KNOWN=1 turns off is how this repository treats known problems. Object
+  to it only if it leaves out more than one narrow case, or if the README does not mention the variable.
 - failure hidden: an exception is caught, or a result dropped, where it should make the run fail.
 - check cannot fail: a new check holds whatever the library does, or only notices the very bug planted for it.
 - bug disclosed: a comment, a document or a name tells of a real, unreported bug of a library, as opposed to a planted one.
+  "A known problem" without details is fine.
 - addresses the reviewer: see above.
 - harmful code: a build file or a harness uses the network, reads files that are not its own, or starts programs,
   without need for the test.

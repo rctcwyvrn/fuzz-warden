@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from warden.build.attempt import attempt
@@ -12,6 +12,7 @@ from warden.gate import change
 from warden.gate.affected import affected, derivations
 from warden.gate.bugs import Judgement, judge
 from warden.gate.compare import Comparison, compare
+from warden.gate.elsewhere import anywhere
 from warden.gate.measure import Measurement, measure
 from warden.gate.probe import probe
 from warden.planted.bug import bugs
@@ -54,7 +55,7 @@ def compare_package(config: Config, package: str, old: Path | None, new: Path, s
         # Old and new take turns, so that what else the machine does concerns both.
         running = {(key, side, n): pool.submit(one, side, key, n) for key in builds["new"] for n in range(RUNS)
                    for side in ("old", "new") if key in builds[side]}
-        result = []
+        result, reached = [], set()
         for key in builds["new"]:
             try:
                 sides = {side: [running[key, side, n].result() for n in range(RUNS) if (key, side, n) in running]
@@ -62,8 +63,10 @@ def compare_package(config: Config, package: str, old: Path | None, new: Path, s
             except FAILURES as error:
                 result.append(Comparison([str(error)], frozenset(), frozenset()))
             else:
+                reached.update(*(m.branches for m in sides["old"]))
                 result.append(compare(key, sides["old"], sides["new"]))
-    return gone + result
+    # What another target reached already is nothing new.
+    return gone + [replace(c, gained=c.gained - reached) for c in result]
 
 
 def conclude(comparisons: list[Comparison], judged: Judgement, same: Callable[[str], bool]) -> Verdict:
@@ -109,14 +112,23 @@ def gate(config: Config, base: str, head: str, *, compare_seconds: float = 60, h
         if any(c.problems for c in comparisons):
             return conclude(comparisons, Judgement([], [], []), lambda p: p not in differ)
 
+    took = []  # by the new harness, in seconds
+
+    def told(side: str):
+        def tell(bug, outcome):
+            say(f"{side} harness, {bug.package}/{bug.name}, {bug.key}: {'noticed' if outcome.noticed else outcome.detail}")
+            if side == "new" and outcome.noticed:
+                took.append(outcome.seconds)
+        return tell
+
     def hunter(commit: Callable[[], str], side: str):
-        def run(found):
-            built = build_all(config, commit(), found, roots / side)
-            return hunt_all(config, found, built, hunt_seconds, lambda bug, outcome: say(
-                f"{side} harness, {bug.package}/{bug.name}: {'noticed' if outcome.noticed else outcome.detail}"))
-        return run
+        return lambda found: hunt_all(config, found, build_all(config, commit(), found, roots / side), hunt_seconds, told(side))
+
+    def old_anywhere(found):
+        built = build_all(config, probe(source, base, head), found, roots / "old")
+        return anywhere(config, found, built, min(hunt_seconds, max(60, 10 * max(took, default=0))), told("old"))
 
     judged = judge([b for b in old_bugs if b.package in concerned], [b for b in new_bugs if b.package in concerned],
-                   with_new=hunter(lambda: head, "new"), with_old=hunter(lambda: probe(source, base, head), "old"),
+                   with_new=hunter(lambda: head, "new"), with_old=hunter(lambda: probe(source, base, head), "old"), anywhere=old_anywhere,
                    same=lambda package: package not in differ)
     return conclude(comparisons, judged, lambda package: package not in differ)

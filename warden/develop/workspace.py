@@ -27,6 +27,11 @@ class Workspace:
         """What its fuzzers saved. Its file tools do not reach this."""
         return self.home / "campaigns"
 
+    @property
+    def saved(self) -> Path:
+        """Inputs that failed before, for the tool replay."""
+        return self.home / "saved"
+
 
 def prepare(home: Path, source: Path, commit: str, fuzzer: Path) -> Workspace:
     """Empties [home] first. [fuzzer] is the package, built from the commit."""

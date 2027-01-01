@@ -1,5 +1,6 @@
 """What the gate lets through."""
 
+import dataclasses
 import os
 import re
 import subprocess
@@ -10,10 +11,13 @@ import pytest
 from warden.build import nix as running
 from warden.campaign.cores import Cores
 from warden.campaign.short import short
+from warden.gate import elsewhere
+from warden.gate import gate as gating
 from warden.gate.affected import affected
 from warden.gate.bugs import Judgement, judge
 from warden.gate.change import Changed, changed, forbidden, problems
 from warden.gate.compare import Comparison, compare
+from warden.gate.elsewhere import anywhere
 from warden.gate.gate import conclude
 from warden.gate.measure import Measurement, branches_in, measure
 from warden.gate.probe import probe
@@ -149,7 +153,7 @@ def hunts(*rounds):
     (hunts("b"), hunts("a"), True, ([], ["p/b"], [])),  # the same harness
 ])
 def test_judge_bugs(new, old, same, expected):
-    got = judge([bug("a")], [bug("a"), bug("b")], with_new=new, with_old=old, same=lambda _: same)
+    got = judge([bug("a")], [bug("a"), bug("b")], with_new=new, with_old=old, anywhere=old, same=lambda _: same)
     assert len(got.problems) == len(expected[0]) and all(e in g for e, g in zip(expected[0], got.problems))
     assert (got.armed, got.better) == expected[1:]
 
@@ -191,3 +195,26 @@ def test_nix_is_busy(monkeypatch):
     assert answers(busy, busy, "") and running.nix("build").returncode == 0
     left = answers("error: a type", "")
     assert running.nix("build").returncode == 1 and len(left) == 1
+
+
+def test_a_copy_is_nothing_new(box, package, monkeypatch):
+    """A new target counts only for what no old one reached."""
+    old = discover("jsonaf", package)
+    copy = dataclasses.replace(old[0], key="jsonaf/copy")
+    monkeypatch.setattr(gating, "discover", lambda _, path: old if path == "old" else [*old, copy])
+    monkeypatch.setattr(gating, "measure", lambda _, __, target, path, *___: Measurement(
+        1, frozenset({"a", "b", "c", "d"} if path == "old" or target is not copy else {"a", "b", "c", "e"}), {}))
+    assert {b for c in gating.compare_package(box.config, "jsonaf", "old", "new", 1) for b in c.gained} == {"e"}
+
+
+def test_anywhere(monkeypatch):
+    targets = [type("T", (), {"key": f"p/{n}"}) for n in "xyz"]
+    hunted = []
+    def hunt_all(_, found, *__):
+        hunted.append([(b.name, b.key) for b in found])
+        return {f"{b.package}/{b.name}": Outcome(b.name == "b" and b.key == "p/y", 1, "") for b in found}
+    monkeypatch.setattr(elsewhere, "discover", lambda *_: targets)
+    monkeypatch.setattr(elsewhere, "hunt_all", hunt_all)
+    got = anywhere(None, [bug("a"), bug("b")], {"p": "old"}, 1)
+    assert not got["p/a"].noticed and got["p/b"].noticed
+    assert hunted == [[("a", "p/x"), ("b", "p/x")], [("a", "p/y"), ("b", "p/y")], [("a", "p/z")]]

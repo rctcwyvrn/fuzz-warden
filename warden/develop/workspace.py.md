@@ -6,7 +6,7 @@ What an agent can see: a copy of the harness repository, and the source of the l
 
 ```py-sig
 @dataclass(frozen=True)
-class Workspace: home: Path; repository: Path; library: Path; campaigns: Path
+class Workspace: home: Path; repository: Path; library: Path; campaigns: Path; saved: Path
 def prepare(home: Path, source: Path, commit: str, fuzzer: Path) -> Workspace
 ```
 

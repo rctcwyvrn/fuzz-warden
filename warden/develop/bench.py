@@ -20,6 +20,7 @@ from warden.planted.bug import bugs
 from warden.planted.build import build_all
 from warden.planted.hunt_all import hunt_all
 from warden.planted.replay import replay
+from warden.rotation.lease import directory
 from warden.target.discover import Target, discover
 
 VARIABLE = re.compile(r"[A-Z0-9_]+_(TRACE|KNOWN|STATES)")
@@ -58,9 +59,14 @@ class Bench:
 
     def _campaign_out(self, target: Target) -> Path:
         out = self._campaign(target) / "out"
-        if not out.is_dir() or (self._campaign(target) / "commit").read_text() != self.made:
-            raise ValueError("fuzz this target first; the last run was with another build")
-        return out
+        if out.is_dir() and (self._campaign(target) / "commit").read_text() == self.made:
+            return out
+        raise ValueError("fuzz this target first; the last run was with another build")
+
+    def _longest(self, target: Target) -> Path:
+        """What the daemon has run for days, if it is of this very build."""
+        long = directory(self.config, str(self.built), target.key) / "out"
+        return long if any(long.glob("*/queue/id:*")) else self._campaign_out(target)
 
     def build(self) -> str:
         self.built, made = None, self._commit()
@@ -91,7 +97,9 @@ class Bench:
         chosen = self._target(target)
         if wrong := [v for v in variables if not VARIABLE.fullmatch(v)]:
             raise ValueError(f"only variables like RPC_TRACE can be set, not {wrong}")
-        known = {path.name: path for path in (self._campaign_out(chosen) / "plain/crashes").glob("id:*")}
+        known = {path.name: path for path in self.workspace.saved.glob("*")}
+        if crash not in known:
+            known = {path.name: path for path in (self._campaign_out(chosen) / "plain/crashes").glob("id:*")}
         if crash not in known:
             raise ValueError("no such crash in the last run of this target")
         passes, output = replay(self.built, chosen.fuzzer, chosen.location, known[crash], dict.fromkeys(variables, "1"))
@@ -99,7 +107,7 @@ class Bench:
 
     def unreached(self, target: str, file: str) -> str:
         chosen = self._target(target)
-        files = report.by_file(coverage(self.built, chosen, self._campaign_out(chosen)), harness_directories(self.built))
+        files = report.by_file(coverage(self.built, chosen, self._longest(chosen)), harness_directories(self.built))
         return report.lines(files, file, self.workspace.library) if file else report.summary(files)
 
     def planted(self, bug: str, seconds: int) -> str:
@@ -128,10 +136,11 @@ def tools(bench: Bench) -> list[Tool]:
         Tool("build", "Builds the harness from the files as they are now, and lists its targets. Takes a minute or so.", {}, bench.build),
         Tool("fuzz", f"Fuzzes one target for 10 to {LONGEST_RUN} seconds, from nothing. Says how fast and stable it is, how much of"
              " the library it reaches, and what failed.", {"target": target, "seconds": number}, bench.fuzz),
-        Tool("replay", "Runs a crash of the last `fuzz` once more, and shows what it prints.",
+        Tool("replay", "Runs a crash of the last `fuzz`, or an input that the task names, once more, and shows what it prints.",
              {"target": target, "crash": text, "variables": {"type": "array", "items": text, "description":
               "to set to 1, such as RPC_TRACE; may be empty"}}, bench.replay),
-        Tool("unreached", "Which branches of the library the last `fuzz` of a target did not reach.",
+        Tool("unreached", "Which branches of the library were not reached: by the long campaigns if they ran this very build, and"
+             " otherwise by your last `fuzz` of the target.",
              {"target": target, "file": {"type": "string", "description": "one of the library's files, or empty for a summary of all"}},
              bench.unreached),
         Tool("planted", "Fuzzes the library with planted/PACKAGE/BUG.patch in it, and says if the harness notices. Takes a minute"

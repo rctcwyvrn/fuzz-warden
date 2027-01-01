@@ -55,6 +55,13 @@ create table if not exists sessions (
 create table if not exists facts (
   id integer primary key, package text not null, commit_id text not null, text text not null,
   command text not null, at real not null);
+create table if not exists ideas (
+  id integer primary key, package text not null, commit_id text not null, subject text not null,
+  goal text not null, evidence text not null, at real not null, job_id integer references jobs);
+create table if not exists findings (
+  id integer primary key, package text not null, job_id integer not null references jobs, commit_id text not null,
+  group_id integer, verdict text not null check (verdict in ('harness','library','known')),
+  title text not null, text text not null, at real not null);
 create table if not exists events (
   id integer primary key, at real not null, kind text not null, payload text not null);
 """

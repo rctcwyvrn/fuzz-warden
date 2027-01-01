@@ -1,0 +1,32 @@
+---
+name: at_bench
+---
+
+The developer, the reverse engineer and triage all look at one package with the same tools. They differ in their brief, their answer, and whether edits count.
+
+```py-sig
+def listed(**fields: dict) -> dict
+def sweep(prefix: str) -> None
+def at_bench(conn, config: Config, settings: Path, *, role: str, package: str, attempt: int, base: str, brief: Path,
+             task: Callable[[Workspace], str], schema: dict, writes: bool, saved=(), program="claude") -> tuple[Outcome, Workspace | None]
+```
+
+```requires
+the caller is `apart`
+settings: the file that config was read from
+base: a commit of config.source that has the package
+```
+
+```ensures
+when it returns, no fuzzer of the session runs
+no workspace if the harness does not build
+[saved] can be replayed by name
+```
+
+```test
+develop: (a program that edits a file) => its files are in the workspace   # tests/test_develop.py::test_develop
+```
+
+## Implementation
+
+The tools run in a process of their own, which Claude Code starts. It reads the settings file again, so settings that were changed in memory do not reach it.

@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from warden.cli import agent
 from warden.config import load
 from warden.develop.tree import git
 from warden.gate.change import Changed, forbidden
 from warden.gate.gate import Verdict
+from warden.loop import turn as agent
 from warden.review import review as reviewing
 from warden.store.schema import open_store
 from warden.work import jobs
@@ -88,7 +88,7 @@ def test_no_instructions_for_later_sessions(name):
 def test_turn_needs_both(change, tmp_path, monkeypatch):
     config, conn, _, head = change
     made = agent.develop.__globals__["Developed"](
-        agent.develop.__globals__["Outcome"]("answered", {"summary": "s"}, ""), head)
+        agent.develop.__globals__["Outcome"]("answered", {"summary": "s", "suspects": []}, ""), head)
     monkeypatch.setattr(agent, "develop", lambda *_: made)
     def turn(verdict, **more):
         monkeypatch.setattr(agent, "gate", lambda *_, **__: verdict)
