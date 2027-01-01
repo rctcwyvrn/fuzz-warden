@@ -56,8 +56,11 @@ environment = { OCAMLRUNPARAM = "M=200,o=400" }
 environment = { OCAMLRUNPARAM = "M=200,o=400" }
 
 # It counts its runs, to collect garbage every 64, and -J takes that for runs that affect each other.
+# How far the server gets when a client breaks off TLS varies: 40 to 80% of counters are stable.
+# To be raised once that is fixed.
 [packages.async_smtp]
 environment = { OCAMLRUNPARAM = "M=200,o=400" }
+min_stability = 30.0
 without = ["state"]
 
 [packages.email_message]
