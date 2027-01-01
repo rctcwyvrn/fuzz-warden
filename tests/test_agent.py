@@ -22,7 +22,7 @@ from warden.config import load
 from warden.store.schema import open_store
 from warden.work import facts, jobs
 
-CONFIG = load(Path(__file__).parent.parent / "janestreet.toml")
+CONFIG = load(Path(__file__).parent.parent / "example.toml")
 
 
 @pytest.fixture
@@ -175,7 +175,7 @@ from warden.agent.run import Session, run
 from warden.config import load
 from warden.store.schema import open_store
 here = Path({str(tmp_path)!r})
-run(open_store(here), dataclasses.replace(load(Path("janestreet.toml")), state=here),
+run(open_store(here), dataclasses.replace(load(Path("example.toml")), state=here),
     Session("developer", here, "", "", {{}}), program={stand_in!r})
 """
     warden = subprocess.Popen([sys.executable, "-c", code], cwd=Path(__file__).parent.parent)

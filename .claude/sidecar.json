@@ -1,7 +1,7 @@
 {
   "roots": ["warden"],
   "extensions": [".py"],
-  "include": ["shell.nix", "warden.toml", "janestreet.toml"],
+  "include": ["shell.nix", "warden.toml", "example.toml"],
   "ignore": ["**/__init__.py", "**/__pycache__/*"],
   "sidecar_suffix": ".md"
 }

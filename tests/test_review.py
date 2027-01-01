@@ -30,7 +30,7 @@ def change(tmp_path):
         git(source, "add", "-A")
         git(source, "commit", "-qm", "x")
         commits.append(git(source, "rev-parse", "HEAD"))
-    config = dataclasses.replace(load(Path(__file__).parent.parent / "janestreet.toml"), source=source, state=tmp_path / "state")
+    config = dataclasses.replace(load(Path(__file__).parent.parent / "example.toml"), source=source, state=tmp_path / "state")
     return config, open_store(config.state), *commits
 
 

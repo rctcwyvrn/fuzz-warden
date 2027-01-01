@@ -15,7 +15,7 @@ from warden.rotation.lease import LIVE
 from warden.store.lock import only_daemon
 from warden.target.discover import discover
 
-SETTINGS = Path(__file__).parent.parent / "janestreet.toml"
+SETTINGS = Path(__file__).parent.parent / "example.toml"
 
 
 @pytest.fixture

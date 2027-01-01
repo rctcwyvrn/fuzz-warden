@@ -1,0 +1,53 @@
+# For a repository of your own harnesses, which an agent may improve. Copy it out of this repository: what you
+# fuzz, and why a harness needs an exception, is easier to keep up to date beside the harnesses or the machine.
+state = "~/.local/state/fuzz-warden-example"
+source = "~/code/harnesses"
+unit_prefix = "wardenex"
+
+# One fuzzer each. Not the agent's.
+cores = [6]
+memory_max = "4G"
+lease_minutes = 120
+grace_seconds = 300
+stall_seconds = 300
+min_stability = 90.0
+max_failures = 3
+max_gap_hours = 24
+
+[variants.plain]
+weight = 1.0
+args = []
+
+[variants.values]
+weight = 0.25
+args = ["-r0"]
+
+[variants.state]
+weight = 0.1
+args = ["-J"]
+
+# The model works on the login of whoever runs this, and shares its limits with them.
+[agent]
+branch = "agent"  # not main, until the gate has refused a set of bad changes
+cores = [7]  # for its test runs and the gate; campaigns go on meanwhile
+model = "opus"
+planner_sessions = 12
+worker_sessions = 16
+session_minutes = 60
+session_usd = 10
+limit_pause_minutes = 30
+
+# Optional: another model for when Claude is limited. It sees the harnesses and their bugs, as Claude does.
+# [agent.fallback]
+# program = "opencode"
+# base_url = "http://localhost:3301/v1"
+# model = "deepseek-v4-1-flash"
+# api_key_file = "~/.config/fuzz-warden/key"
+
+[packages.jsonaf]
+
+# Say why a harness needs an exception, and what would end it. For example:
+# [packages.my_server]
+# environment = { OCAMLRUNPARAM = "M=200,o=400" }  # Async is faster with a larger minor heap
+# min_stability = 65.0  # it waits for real sockets, so what arrives first varies
+# without = ["state"]

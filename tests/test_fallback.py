@@ -18,7 +18,7 @@ from warden.agent.run import Session, run
 from warden.config import Fallback, load
 from warden.store.schema import open_store
 
-CONFIG = load(Path(__file__).parent.parent / "janestreet.toml")
+CONFIG = load(Path(__file__).parent.parent / "example.toml")
 
 
 def executable(path: Path, text: str) -> Path:
@@ -50,7 +50,7 @@ def test_should_fallback():
 
 
 def test_fallback_config(tmp_path):
-    text = (Path(__file__).parent.parent / "janestreet.toml").read_text()
+    text = (Path(__file__).parent.parent / "example.toml").read_text()
     (tmp_path / "w.toml").write_text(text + '\n[agent.fallback]\nprogram = "opencode"\n'
                                         'base_url = "http://x/v1"\nmodel = "deepseek-v4-1-flash"\n'
                                         'api_key_file = "~/k"\n')

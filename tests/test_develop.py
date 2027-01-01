@@ -102,21 +102,22 @@ def test_unreached(tmp_path):
         lines(files, "../secret", tmp_path)
 
 
-HARNESSES = Path.home() / "code/fuzz-warden-janestreet-public-2027"
+HARNESSES = Path(os.environ.get("HARNESSES") or "/nonexistent")  # a repository that the agents may change
 
 
 @pytest.fixture
 def harnesses(tmp_path):
     if not HARNESSES.is_dir():
-        pytest.skip("the harness repository is not here")
+        pytest.skip("HARNESSES is not set to a repository of harnesses")
     here = tmp_path / "harnesses"
     subprocess.run(["git", "clone", "-q", "--branch", "main", HARNESSES, here], check=True)
     settings = tmp_path / "settings.toml"
-    text = (Path(__file__).parent.parent / "janestreet.toml").read_text()
-    for old, new in (("~/.local/state/fuzz-warden-janestreet", str(tmp_path / "state")), ('"wardenjs"', f'"wardendev{os.getpid()}"'),
-                     ("~/code/fuzz-warden-janestreet-public-2027", str(here)), ("cores = [6]", "cores = [0]"), ("cores = [7]", "cores = [1]")):
+    text = (Path(__file__).parent.parent / "example.toml").read_text()
+    for old, new in (("~/.local/state/fuzz-warden-example", str(tmp_path / "state")), ('"wardenex"', f'"wardendev{os.getpid()}"'),
+                     ("~/code/harnesses", str(here)), ("cores = [6]", "cores = [0]"), ("cores = [7]", "cores = [1]")):
         assert text.count(old) == 1
         text = text.replace(old, new)
+    text += "".join(f"[packages.{p.stem}]\n" for p in sorted((here / "packages").iterdir()) if p.stem != "jsonaf")
     settings.write_text(text)
     return settings, load(settings), git(here, "rev-parse", "main")
 

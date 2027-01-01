@@ -51,11 +51,14 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
 All inside `nix-shell`. `verify`, `planted`, `gate` and the daemon need the state directory for themselves and refuse to share it.
 
 The tests build dune-fuzz's `jsonaf` from `~/code/dune-fuzz`, or from where `DUNE_FUZZ` says. They need a systemd user
-session, and use state directories and unit names of their own, so a daemon can go on meanwhile.
+session. Those of the agents also need a clone of a harness repository, which `HARNESSES` names, and are skipped
+without it: look for skipped tests in the summary. All use state directories and unit names of their own, so a daemon
+can go on meanwhile.
 
 ## Settings
 
-`warden.toml` is for dune-fuzz's own packages. `janestreet.toml` is for a repository of harnesses that is not public.
+`warden.toml` is for dune-fuzz's own packages. `example.toml` is for a repository of harnesses that an agent may change,
+and the tests read it. Real settings for such a repository stay out of this one: clover's are in the infra repository.
 Two configurations can run at once if they share no core, state directory or unit prefix.
 
 - `source`: a git repository with a flake, whose packages are fuzzers that dune-fuzz built
