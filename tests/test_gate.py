@@ -1,11 +1,23 @@
 """What the gate lets through."""
 
 import os
+import re
 import subprocess
+from pathlib import Path
 
 import pytest
 
+from warden.campaign.cores import Cores
+from warden.gate.affected import affected
+from warden.gate.bugs import Judgement, judge
 from warden.gate.change import Changed, changed, forbidden, problems
+from warden.gate.compare import Comparison, compare
+from warden.gate.gate import conclude
+from warden.gate.measure import Measurement, branches_in, measure
+from warden.gate.probe import probe
+from warden.planted.bug import Bug
+from warden.planted.hunt import Outcome
+from warden.target.discover import discover
 
 
 @pytest.mark.parametrize("path,status,mode,allowed", [
@@ -56,3 +68,105 @@ def test_changed(tmp_path):
     os.symlink("/etc/passwd", tmp_path / "harnesses/a/link")
     found = problems(changed(tmp_path, good, commit()))
     assert [f.split(":")[0] for f in found] == ["harnesses/a/link", "planted/a/b.patch"]
+
+
+def test_cores():
+    cores = Cores([7])
+    with pytest.raises(KeyError), cores.one():
+        raise KeyError
+    with cores.one() as cpu:
+        assert cpu == 7
+
+
+def test_affected():
+    assert affected({"a": "1", "b": "1", "gone": "1"}, {"a": "1", "b": "2", "c": "1"}) == {"b", "c"}
+
+
+def test_probe(tmp_path):
+    def git(*args):
+        return subprocess.run(["git", "-C", tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    commits = []
+    for number in "12":
+        for name in ("harnesses/a/x.ml", f"planted/a/{number}.patch"):
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text(number)
+        git("add", "-A")
+        git("commit", "-qm", number)
+        commits.append(git("rev-parse", "HEAD"))
+    made = probe(tmp_path, *commits)
+    assert git("show", f"{made}:harnesses/a/x.ml") == "1"
+    assert git("ls-tree", "-r", "--name-only", made, "planted/").split() == ["planted/a/1.patch", "planted/a/2.patch"]
+    assert git("status", "--porcelain") == "" and git("rev-parse", "HEAD") == commits[1]
+
+
+def test_branches():
+    def file(name, hits):
+        return f"SF:{name}\nBRDA:3,0,1,{hits}\nBRDA:4,0,2,0\nBRDA:5,0,3,-\nend_of_record\n"
+    lcov = (file("/nix/store/x/share/coverage/source/src/a.ml", 2) + file("/nix/store/x/share/coverage/source/sequence/h.ml", 2)
+            + file("dependencies/base/src/list.ml", 9) + file("dependencies/angstrom/lib/angstrom.ml", 1))
+    assert branches_in(lcov, {"sequence"}) == {"src/a.ml:3,0,1", "dependencies/angstrom/lib/angstrom.ml:3,0,1"}
+
+
+def made(branches, speed=100.0, errors=()):
+    return Measurement(speed, frozenset(branches), {e: Path(e) for e in errors})
+
+
+def test_compare():
+    got = compare("t", [made("abx"), made("aby")], [made("acx"), made("acz")])
+    assert (got.problems, got.gained, got.lost) == ([], {"c"}, {"b"})
+    assert compare("t", [], [made("ab"), made("bc")]).gained == {"b"}
+    assert "reaches" in compare("t", [made("a")], [made("")]).problems[0]
+    assert compare("t", [made("a", 100)], [made("a", 51)]).problems == []
+    assert "runs per second" in compare("t", [made("a", 100)], [made("a", 49)]).problems[0]
+    assert compare("t", [made("a", errors=["e"])], [made("a", errors=["e"])]).problems == []
+    assert "as it is" in compare("t", [made("a")], [made("a"), made("a", errors=["e"])]).problems[0]
+
+
+def bug(name, package="p"):
+    return Bug(package, name, "t", re.compile("x"))
+
+
+def hunts(*rounds):
+    """Each call takes the next set of names that are noticed, and the last one from then on."""
+    left = list(rounds)
+    def hunt(found):
+        noticed = left.pop(0) if len(left) > 1 else left[0]
+        return {f"{b.package}/{b.name}": Outcome(b.name in noticed, 1, "no crash") for b in found}
+    return hunt
+
+
+@pytest.mark.parametrize("new,old,same,expected", [
+    (hunts("ab"), hunts("a"), False, ([], ["p/b"], ["p/b"])),  # better
+    (hunts("ab"), hunts("ab"), False, ([], ["p/b"], [])),  # armed, and no better
+    (hunts("b"), hunts("a"), False, (["p/a is no longer"], ["p/b"], ["p/b"])),  # lost
+    (hunts("b", "a"), hunts("a"), False, ([], ["p/b"], ["p/b"])),  # unlucky once
+    (hunts("b"), hunts(""), False, ([], ["p/b"], ["p/b"])),  # the old one never noticed it
+    (hunts("a"), hunts("a"), False, (["p/b is not noticed"], [], [])),  # unarmed
+    (hunts("b"), hunts("a"), True, ([], ["p/b"], [])),  # the same harness
+])
+def test_judge_bugs(new, old, same, expected):
+    got = judge([bug("a")], [bug("a"), bug("b")], with_new=new, with_old=old, same=lambda _: same)
+    assert len(got.problems) == len(expected[0]) and all(e in g for e, g in zip(expected[0], got.problems))
+    assert (got.armed, got.better) == expected[1:]
+
+
+def test_conclude():
+    none, few, many = (Comparison([], frozenset(b), frozenset()) for b in ("", "ab", "abc"))
+    nothing = Judgement([], [], [])
+    assert not conclude([none], nothing, lambda _: False).passes
+    assert not conclude([few], nothing, lambda _: False).passes
+    assert conclude([many], nothing, lambda _: False).passes
+    assert not conclude([many, Comparison(["bad"], frozenset(), frozenset())], nothing, lambda _: False).passes
+    assert not conclude([many], Judgement(["bad"], ["p/a"], ["p/a"]), lambda _: False).passes
+    assert conclude([none], Judgement([], ["p/a"], ["p/a"]), lambda _: False).passes
+    assert not conclude([none], Judgement([], ["p/a"], []), lambda _: False).passes
+    assert conclude([], Judgement([], ["p/a"], []), lambda _: True).passes
+
+
+def test_measure(box, package):
+    target = discover("jsonaf", package)[0]
+    got = measure(box.config, "jsonaf", target, package, box.config.state / "m", box.config.cores[0], 12)
+    assert got.speed > 100 and len(got.branches) > 50 and got.errors == {}
+    assert not any(b.startswith("sequence/") for b in got.branches)

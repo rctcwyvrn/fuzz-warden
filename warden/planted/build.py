@@ -7,12 +7,12 @@ from warden.config import Config
 from warden.planted.bug import Bug
 
 
-def build_all(config: Config, commit: str, found: list[Bug]) -> dict[str, Path | None]:
+def build_all(config: Config, commit: str, found: list[Bug], roots: Path | None = None) -> dict[str, Path | None]:
     """By name: PACKAGE, and PACKAGE/BUG. None if it does not build."""
     names = {b.package: b.package for b in found} | {
         f"{b.package}/{b.name}": f"planted.{b.package}.{b.name}" for b in found}
     flake = f"git+file://{config.source}?rev={commit}"
-    roots = config.state / "planted" / "roots"
+    roots = roots or config.state / "planted" / "roots"
     roots.mkdir(parents=True, exist_ok=True)
     # Together first, several at once. What fails is reported one by one below.
     subprocess.run(["nix", "build", "--no-link", "--keep-going", "--max-jobs", "3", "--cores", "2",

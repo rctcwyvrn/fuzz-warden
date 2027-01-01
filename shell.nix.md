@@ -4,7 +4,7 @@ The tools for developing and running fuzz-warden.
 
 ## Interface
 
-- Python with pytest and pytest-xdist, ruff, git
+- Python with pytest and pytest-xdist, ruff, git, bubblewrap
 
 ## Implementation
 

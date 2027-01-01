@@ -20,4 +20,4 @@ one line for each
 
 ## Implementation
 
-Uses the cores of the config, one bug each. First each target runs without bugs for a minute, and its inputs are where the hunts start. A bug that does not build counts as missed. MISSED means that the check is dead, or that the bug is too hard to reach in this time: look at which before changing either.
+The work is in `hunt_all`. It uses the cores of the config, one bug each. First each target runs without bugs for a minute, and its inputs are where the hunts start. A bug that does not build counts as missed. MISSED means that the check is dead, or that the bug is too hard to reach in this time: look at which before changing either.

@@ -16,7 +16,7 @@ nothing else uses the core
 ```ensures
 a directory with at least one input, and nothing but inputs
 the fuzzer has ended
-raises if it ended by itself
+raises if it ended by itself, or if the launch check finds something wrong: see short
 ```
 
 ## Implementation

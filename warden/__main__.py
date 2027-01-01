@@ -1,4 +1,4 @@
-"""python -m warden [--config FILE] build|verify|planted|daemon|crashes|status|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|daemon|crashes|status|drain|resume|soak"""
 
 import argparse
 import os
@@ -7,6 +7,7 @@ from pathlib import Path
 from warden.build.build import build
 from warden.cli.crashes import crashes
 from warden.cli.drain import drain, resume
+from warden.cli.gate import gate
 from warden.cli.planted import planted
 from warden.cli.status import status
 from warden.cli.verify import verify
@@ -30,6 +31,11 @@ def main() -> None:
     p.add_argument("bug", nargs="*", help="PACKAGE or PACKAGE/BUG; all by default")
     p.add_argument("--revision", default="main")
     p.add_argument("--seconds", type=float, default=120, help="for each bug")
+    g = commands.add_parser("gate", help="judge a change to the harnesses, and merge nothing")
+    g.add_argument("head")
+    g.add_argument("--base", default="main")
+    g.add_argument("--compare-seconds", type=float, default=60, help="for each of four runs of a target")
+    g.add_argument("--hunt-seconds", type=float, default=300, help="for each planted bug")
     d = commands.add_parser("daemon", help="run fuzzers until stopped")
     d.add_argument("--hours", type=float)
     c = commands.add_parser("crashes", help="put new crashes and hangs into groups")
@@ -53,6 +59,8 @@ def main() -> None:
             raise SystemExit(0 if verify(config, args.package, args.variant) else 1)
         case "planted":
             raise SystemExit(0 if planted(config, args.bug, args.revision, args.seconds) else 1)
+        case "gate":
+            raise SystemExit(0 if gate(config, args.head, args.base, args.compare_seconds, args.hunt_seconds) else 1)
         case "daemon":
             run(config, hours=args.hours)
         case "crashes":

@@ -12,5 +12,6 @@ pkgs.mkShell {
     (pkgs.python3.withPackages (p: [ p.pytest p.pytest-xdist ]))
     pkgs.ruff
     pkgs.git
+    pkgs.bubblewrap # for harnesses that an agent wrote
   ];
 }

@@ -1,0 +1,37 @@
+---
+name: gate
+---
+
+What stands between an agent's change and main, in place of a person's review. It measures, and no model has a say in it. The review of the diff by a second model comes on top, and can only refuse.
+
+```py-sig
+@dataclass(frozen=True)
+class Verdict: problems: list[str]; better: list[str]; passes: bool
+def compare_package(config, package: str, old: Path | None, new: Path, seconds: float) -> list[Comparison]
+def conclude(comparisons: list[Comparison], judged: Judgement, same: Callable[[str], bool]) -> Verdict
+def gate(config, base: str, head: str, *, compare_seconds=60, hunt_seconds=300, say=...) -> Verdict
+```
+
+```requires
+the caller holds the lock of the state directory, so that the cores are free
+base: what main is now, or the verdict says nothing about the merge
+```
+
+```ensures
+passes only if there is no problem and the change is good for something
+good for something: it notices a planted bug that the old harness misses, reaches at least FEWEST_BRANCHES more of the library, or plants a bug that shows that an existing check can fail
+a target that is gone is a problem
+problems are written for whoever made the change
+```
+
+```test
+conclude: (gains, problems, nothing) => passes, refused, refused   # tests/test_gate.py::test_conclude
+```
+
+## Implementation
+
+The cheapest checks come first, and the first step with a problem ends it: files, evaluation, build, comparison, planted bugs.
+
+Limits that are known: a check that was made weaker shows only if a planted bug was there for it, so a harness without planted bugs is hardly protected. Lost branches are not a problem by themselves, since a harness may give up one thing for another.
+
+In `new_bugs`, a package that has none in the store's settings is refused: nobody has said how to run it.
