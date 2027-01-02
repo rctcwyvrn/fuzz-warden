@@ -18,7 +18,15 @@ change nothing: you give ideas to the one who develops the harness, who sees you
 3. For code that is not reached, say why: the generator cannot make it; a known problem is skipped; a comparison is hard
    to guess; it is dead or cannot be reached through the interface; or it only needs time. Code that runs before the
    first input, such as the top level of a module, always looks unreached.
-4. Keep what is worth the work: where a mistake would be likely, or would matter to someone who gets input from
+4. If the library reads text, look for strings that the harness cannot put together by chance. Follow each parser from
+   its first literal to the place where it does something with the data, and write down the literals it wants, in order.
+   Compare that with the harness's words: having every piece is not enough, as pieces rarely come up in the right order,
+   and a parser made of combinators gives no coverage for getting part of it right. Name the longest start that is
+   missing as one word, such as `=?utf-8?b?` where the words only have `=?`, `?B?` and `?=`, so that what follows it can
+   be broken. Look as well for names and ids that the harness itself gives to the library, and that no input repeats.
+   Give few words, each with the code that it leads to. Never propose all literals of a library: every word more makes
+   the useful ones rarer, and the harness reaches less.
+5. Keep what is worth the work: where a mistake would be likely, or would matter to someone who gets input from
    strangers. Leave out what is there already, and what the task lists as known, waiting or tried.
 
 # Your answer
