@@ -77,6 +77,14 @@ def test_without_a_variant(box):
     assert found == {"plain", "values"}
 
 
+def test_skip(box):
+    config = dataclasses.replace(box.config, packages={"jsonaf": Package(skip=("sequence/json_text.ml/parse", "gone.ml/x"))})
+    assert {c.target["key"] for c in candidates(box.conn, config, time.time())} == {"jsonaf/sequence/json_text.ml/valid"}
+    [parse] = [line for line in status(config).splitlines() if line.startswith("  jsonaf/sequence/json_text.ml/parse:")]
+    assert parse.endswith("SKIPPED by the settings")
+    assert "jsonaf/gone.ml/x: to be skipped, but THERE IS NO SUCH TARGET" in status(config)
+
+
 def test_one_daemon(tmp_path):
     with only_daemon(tmp_path) as first, only_daemon(tmp_path) as second:
         assert first and not second

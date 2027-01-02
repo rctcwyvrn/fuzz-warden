@@ -19,6 +19,11 @@ class Candidate:
     score: float
 
 
+def skipped(config: Config, target: sqlite3.Row) -> bool:
+    package = config.packages.get(target["package"])
+    return package is not None and target["key"].removeprefix(f"{target['package']}/") in package.skip
+
+
 def quarantined(conn: sqlite3.Connection, target_id: int, variant: str, limit: int) -> bool:
     last = conn.execute(
         "select state from leases where target_id = ? and variant = ? and state in"
@@ -31,7 +36,7 @@ def candidates(conn: sqlite3.Connection, config: Config, now: float) -> list[Can
     """The best first. Without what runs already or has failed too often."""
     result = []
     for target in conn.execute(LATEST).fetchall():
-        if target["package"] not in config.packages:
+        if target["package"] not in config.packages or skipped(config, target):
             continue
         live = [row["variant"] for row in conn.execute(
             "select variant from leases where target_id = ? and state in"

@@ -4,7 +4,7 @@ import time
 
 from warden.campaign import unit as units
 from warden.config import Config
-from warden.rotation.candidates import LATEST, Candidate
+from warden.rotation.candidates import LATEST, Candidate, skipped
 from warden.rotation.lease import LIVE, finish, start, watch
 from warden.store.lock import only_daemon
 from warden.store.schema import open_store
@@ -20,7 +20,7 @@ def verify(config: Config, packages: list[str], variant: str = "plain") -> bool:
             raise SystemExit("there are live leases; drain first")
         waiting = [t for t in conn.execute(LATEST).fetchall()
                    if t["package"] in (packages or config.packages)
-                   and variant not in config.packages[t["package"]].without]
+                   and variant not in config.packages[t["package"]].without and not skipped(config, t)]
         if not waiting:
             raise SystemExit("nothing to verify; build first")
         good, keys = True, {}

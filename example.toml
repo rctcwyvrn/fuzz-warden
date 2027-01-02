@@ -51,3 +51,4 @@ limit_pause_minutes = 30
 # environment = { OCAMLRUNPARAM = "M=200,o=400" }  # Async is faster with a larger minor heap
 # min_stability = 65.0  # it waits for real sockets, so what arrives first varies
 # without = ["state"]
+# skip = ["some_file.ml/a test"]  # the library's own, and reaches nothing

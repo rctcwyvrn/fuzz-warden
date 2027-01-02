@@ -10,6 +10,7 @@ def status(config: Config) -> str
 
 ```ensures
 a lease whose unit has gone is DEAD, whatever the store says
+a target to skip that does not exist is named, so that a renamed one is noticed
 crashes that are not examined yet count for their lease, but are in no group
 ```
 

@@ -17,6 +17,7 @@ path: a TOML file with every key of Config; only [agent] and its optional [agent
 ```ensures
 state and source have ~ expanded
 raises if a key is missing or unknown, or a core is listed twice, also once for the daemon and once for the agent; every setting of a package may be left out
+a target to skip is not checked here, as the settings do not know the targets: `status` names those that do not exist
 [agent.fallback] needs all four of its keys, and expands ~ in api_key_file
 ```
 

@@ -4,7 +4,7 @@ import sqlite3
 import time
 
 from warden.config import Config
-from warden.rotation.candidates import LATEST, quarantined
+from warden.rotation.candidates import LATEST, quarantined, skipped
 from warden.work import findings, ideas
 
 DAY = 24 * 3600
@@ -33,6 +33,9 @@ def targets(conn: sqlite3.Connection, config: Config, package: str, now: float) 
     lines = []
     for t in conn.execute(LATEST).fetchall():
         if t["package"] != package:
+            continue
+        if skipped(config, t):
+            lines.append(f"- {t['key'].removeprefix(package + '/')}: skipped on purpose, and not to be worked on")
             continue
         ran = conn.execute("select coalesce(sum(cpu_seconds), 0) s, coalesce(sum(state = 'failed'), 0) f, count(*) n"
                            " from leases where target_id = ?", (t["id"],)).fetchone()

@@ -6,7 +6,7 @@ Settings for the desktop.
 
 - Read by `warden/config.py`; every key is required
 - `[variants.*]`: weight in the rotation, and arguments for afl-fuzz
-- `[packages.*]`: a package of dune-fuzz's flake, with optional settings: `args`, `environment`, `min_stability`, and `without`, a list of variants not to run
+- `[packages.*]`: a package of dune-fuzz's flake, with optional settings: `args`, `environment`, `min_stability`, `without`, a list of variants not to run, and `skip`, a list of targets that get no core, as `FILE/TEST`
 
 ## Implementation
 

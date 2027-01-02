@@ -14,7 +14,7 @@ packages: in the config; empty for all
 ```
 
 ```ensures
-true only if every target that has this variant was seen to run more inputs
+true only if every target that has this variant, and is not skipped, was seen to run more inputs
 no lease is live afterwards
 ```
 

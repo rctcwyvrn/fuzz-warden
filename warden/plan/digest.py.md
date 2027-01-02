@@ -14,6 +14,7 @@ config.agent is set
 
 ```ensures
 every package of the settings has a section
+skipped targets are named as such, without numbers
 long reasons are cut, so that it stays short
 ```
 

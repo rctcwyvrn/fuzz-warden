@@ -1,5 +1,6 @@
 """The agents that choose, explore and judge, with stand-ins for the model."""
 
+import dataclasses
 import json
 import time
 
@@ -7,6 +8,7 @@ import pytest
 from test_develop import HARNESSES, harnesses  # noqa: F401  A fixture.
 
 from warden.cli import agent as loop
+from warden.config import Package
 from warden.loop import turn as turning
 from warden.plan import plan as planning
 from warden.plan.digest import digest
@@ -80,6 +82,8 @@ def test_digest(state):
     assert "- a/b.ml/t: 2.0 h of CPU in 1 leases, 20 edges, nothing new for 2.0 h, stability 100%" in text
     assert "a subject" in text and "too slow" in text and len(text) < 3000
     assert text.count("never fuzzed") == len(config.packages) - 1
+    config = dataclasses.replace(config, packages=config.packages | {"jsonaf": Package(skip=("a/b.ml/t",))})
+    assert "- a/b.ml/t: skipped on purpose" in digest(conn, config, now)
 
 
 def crash(conn, config, base, group=1):

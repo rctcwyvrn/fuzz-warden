@@ -19,6 +19,7 @@ class Package:
     # Exceptions, for harnesses whose runs differ for a known reason.
     min_stability: float | None = None
     without: tuple[str, ...] = ()  # variants that it does not run
+    skip: tuple[str, ...] = ()  # targets that get no core, as FILE/TEST
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,7 @@ def load(path: Path) -> Config:
     }
     packages = {
         name: Package(tuple(p.pop("args", ())), p.pop("environment", {}),
-                      p.pop("min_stability", None), tuple(p.pop("without", ())))
+                      p.pop("min_stability", None), tuple(p.pop("without", ())), tuple(p.pop("skip", ())))
         for name, p in raw["packages"].items()
     }
     if unknown := {key for p in raw.pop("packages").values() for key in p}:
