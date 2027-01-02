@@ -2,17 +2,19 @@
 
 from warden.tui import banner
 from warden.tui.agent_panels import note
+from warden.tui.chat import KEYS as CHAT_KEYS
+from warden.tui.chat import chat
 from warden.tui.layout import WIDE, Box, layout, small, spare
 from warden.tui.panels import NAMES, PANELS
 from warden.tui.sheet import sheet
 from warden.tui.snapshot import Snapshot
 from warden.tui.text import Line, apart, fit, short, since
-from warden.tui.view import View
+from warden.tui.view import CHAT, View
 
 QUIET = 60  # seconds without a word from the daemon, while there are leases
 LOW = 12  # rows of a screen that has none to give away
 LATE = 20  # seconds after which a snapshot is called old
-KEYS = " tab/1-8 panel  j/k move  g/G ends  enter open  s status  z zoom  r refresh  q quit"
+KEYS = " tab/1-8 panel  j/k move  g/G ends  enter open  c chat  s status  z zoom  r refresh  q quit"
 PAGE_KEYS = " j/k scroll  space/pgup page  g/G ends  esc back"
 
 
@@ -74,6 +76,8 @@ def frame(s: Snapshot | None, view: View, now: float, error: str, width: int, he
     if s is None or width < 20 or height < 6:
         words = error or ("reading…" if s is None else "too small")
         return [fit(((words if y == 0 else "", "bad" if error else "dim"),), width) for y in range(height)]
+    if view.page == CHAT:
+        return [header(s, now, error, width), *chat(view, text, width, height - 2), fit(((CHAT_KEYS, "dim"),), width)]
     if view.page is not None:
         return [header(s, now, error, width), *sheet(view, text, width, height - 2), fit(((PAGE_KEYS, "dim"),), width)]
     rows: list[list[tuple[int, Line]]] = [[] for _ in range(height)]

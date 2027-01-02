@@ -5,6 +5,7 @@ import time
 from collections.abc import Sequence
 from contextlib import contextmanager
 
+from warden.agent.model import ASIDE
 from warden.store.events import record
 
 MAX_FAILURES = 2
@@ -23,8 +24,9 @@ def transaction(conn: sqlite3.Connection):
         raise
 
 
-def add(conn: sqlite3.Connection, kind: str, package: str, subject: str, goal: str, evidence: str) -> int | None:
-    """None if it is open already, or was shelved."""
+def add(conn: sqlite3.Connection, kind: str, package: str, subject: str, goal: str, evidence: str,
+        requested: bool = False) -> int | None:
+    """None if it is open already, or was shelved. [requested] by a person, so it goes before the others."""
     with transaction(conn):
         if conn.execute("select 1 from jobs where kind = ? and package = ? and subject = ? and state != 'done'",
                         (kind, package, subject)).fetchone():
@@ -32,14 +34,17 @@ def add(conn: sqlite3.Connection, kind: str, package: str, subject: str, goal: s
         number = conn.execute(
             "insert into jobs (kind, package, subject, goal, evidence, added_at, state)"
             " values (?, ?, ?, ?, ?, ?, 'waiting')", (kind, package, subject, goal, evidence, time.time())).lastrowid
+        if requested:
+            conn.execute("insert into requests (job_id) values (?)", (number,))
         record(conn, "job_added", job=number, kind_of_job=kind, package=package, subject=subject)
         return number
 
 
 def begin(conn: sqlite3.Connection, without: Sequence[str] = ()) -> tuple[sqlite3.Row, int] | None:
-    """The job that waits longest and is of no kind in [without], and the number of the new attempt."""
+    """The job that waits longest, those that a person asked for first. It is of no kind in [without]. And the number of the new attempt."""
     with transaction(conn):
-        job = conn.execute(f"select * from jobs where state = 'waiting' and kind not in ({', '.join('?' * len(without))}) order by id limit 1", tuple(without)).fetchone()
+        job = conn.execute(f"select * from jobs where state = 'waiting' and kind not in ({', '.join('?' * len(without))})"
+                           " order by id not in (select job_id from requests), id limit 1", tuple(without)).fetchone()
         if job is None:
             return None
         conn.execute("update jobs set state = 'running' where id = ?", (job["id"],))
@@ -86,7 +91,7 @@ def recover(conn: sqlite3.Connection) -> int:
     left = conn.execute("select id from attempts where ended_at is null").fetchall()
     for attempt in left:
         end(conn, attempt["id"], "interrupted", "the agent loop stopped")
-    conn.execute("update sessions set ended_at = ?, outcome = 'interrupted' where ended_at is null and role != 'summarizer'", (time.time(),))
+    conn.execute(f"update sessions set ended_at = ?, outcome = 'interrupted' where ended_at is null and role not in {ASIDE}", (time.time(),))
     return len(left)
 
 

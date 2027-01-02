@@ -4,7 +4,7 @@ The command line.
 
 ## Interface
 
-- `python -m warden [--config FILE] build|verify|planted|gate|job|jobs|unshelve|budget|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|drain|resume|soak`
+- `python -m warden [--config FILE] build|verify|planted|gate|job|jobs|unshelve|budget|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|answer|drain|resume|soak`
 - `verify [PACKAGE...] [--variant V]`: exits with 0 if every target works
 - `planted [PACKAGE | PACKAGE/BUG ...] [--revision R] [--seconds S]`: exits with 0 if every planted bug is noticed
 - `gate HEAD [--base B] [--compare-seconds S] [--hunt-seconds S]`: exits with 0 if the change may be merged, and merges nothing
@@ -17,7 +17,8 @@ The command line.
 - `budget [--reset [NAME ...]]`: what the agents have used of their limits, which can count from now on
 - `findings [NUMBER]`: what triage decided, all by title or one in full
 - `crashes [--minutes M] [--cpu N]`: examines what fuzzers saved since the last time, and lists the groups
-- `tui`: a dashboard in the terminal, which changes nothing
+- `tui`: a dashboard in the terminal, with a chat with the planner
+- `answer`: answers what waits in that chat. The tui starts it
 - `build --revision R`: all configured packages, from a commit
 
 ## Implementation

@@ -3,7 +3,7 @@
 import sqlite3
 
 from warden.agent.allowance import role_rests
-from warden.agent.model import WORKERS
+from warden.agent.model import ASIDE, WORKERS
 from warden.agent.window import DAY, begins
 from warden.config import Agent
 
@@ -14,7 +14,7 @@ COUNTED = "(outcome is not 'limited' or cost_usd > 0)"
 def _shared(agent: Agent, role: str) -> tuple[str, int]:
     """Which sessions count together with those of [role], and how many there may be."""
     return ("role = 'planner'", agent.planner_sessions) if role == "planner" else (
-        "role not in ('planner', 'reviewer', 'summarizer')", agent.worker_sessions)
+        f"role not in ('planner', 'reviewer') and role not in {ASIDE}", agent.worker_sessions)
 
 
 def _begins(conn: sqlite3.Connection, role: str, now: float) -> float:

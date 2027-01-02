@@ -5,6 +5,7 @@ import sqlite3
 import time
 from dataclasses import dataclass
 
+from warden.agent.model import ASIDE
 from warden.config import Config
 from warden.crashes.group import groups
 from warden.rotation.candidates import LATEST, abilities, quarantined, skipped
@@ -23,6 +24,7 @@ JOBS = """
 select j.*, count(a.id) tries, max(a.id) attempt, a.outcome, a.started_at begun
 from jobs j left join attempts a on a.job_id = j.id group by j.id order by
   case j.state when 'running' then 0 when 'waiting' then 1 else 2 end,
+  case when j.state = 'waiting' then j.id not in (select job_id from requests) end,
   case when j.state in ('running','waiting') then j.id else -coalesce(max(a.ended_at), j.added_at) end
 """
 
@@ -88,6 +90,6 @@ def read(conn: sqlite3.Connection, config: Config) -> Snapshot:
         groups=sorted(groups(conn), key=lambda g: -g["last"]),
         jobs=conn.execute(JOBS).fetchall(),
         findings=conn.execute("select * from findings order by id desc").fetchall(),
-        sessions=conn.execute("select * from sessions where ended_at is null and role != 'summarizer' order by id").fetchall(),
+        sessions=conn.execute(f"select * from sessions where ended_at is null and role not in {ASIDE} order by id").fetchall(),
         usd=conn.execute("select coalesce(sum(cost_usd), 0) from sessions where started_at > ?", (now - DAY,)).fetchone()[0],
         events=events(conn))

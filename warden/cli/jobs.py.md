@@ -1,10 +1,10 @@
 ## Function
 
-`warden jobs`: what the agents have done, do now and will do next. `warden jobs NUMBER`: one job, with the models that worked on each attempt, and the reason for how it ended, and when and why it was opened again.
+`warden jobs`: what the agents have done, do now and will do next. `warden jobs NUMBER`: one job, with the models that worked on each attempt, and the reason for how it ended, when and why it was opened again or withdrawn, and whether a person asked for it.
 
 ## Interface
 
-- `listing(conn, now: float) -> str`: a line for each job, by number
+- `listing(conn, now: float) -> str`: a line for each job, by number, after those that wait and that a person asked for
 - `in_full(conn, number: int) -> str`: exits with a message if there is no such job
 
 ## Implementation

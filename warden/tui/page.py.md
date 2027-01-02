@@ -9,7 +9,7 @@ def page(conn: sqlite3.Connection, config: Config, panel: str, item: int | str) 
 ```
 
 ```requires
-item is one of `ids(snapshot, panel)`, of any snapshot so far; or panel is "status", for the banner
+item is one of `ids(snapshot, panel)`, of any snapshot so far; or panel is "status", for the banner, or "chat"
 ```
 
 ```ensures

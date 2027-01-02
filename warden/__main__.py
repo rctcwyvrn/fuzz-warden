@@ -1,4 +1,4 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|unshelve|budget|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|unshelve|budget|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|answer|drain|resume|soak"""
 
 import argparse
 import os
@@ -8,6 +8,7 @@ from pathlib import Path
 
 from warden.build.build import build
 from warden.cli.agent import add_job, agent
+from warden.cli.answer import answers
 from warden.cli.budget import budget
 from warden.cli.crashes import crashes
 from warden.cli.drain import drain, resume
@@ -75,7 +76,8 @@ def main() -> None:
     c.add_argument("--minutes", type=float, default=60)
     c.add_argument("--cpu", type=int, help="one that runs no fuzzer by default")
     commands.add_parser("status", help="what runs now")
-    commands.add_parser("tui", help="watch everything in the terminal; can show unreported bugs")
+    commands.add_parser("tui", help="watch everything in the terminal, and talk to the planner; can show unreported bugs")
+    commands.add_parser("answer", help="answer what waits in the chat with the planner; the tui does this by itself")
     commands.add_parser("drain", help="end all leases, and start no more")
     commands.add_parser("resume", help="undo drain")
     s = commands.add_parser("soak", help="break things on purpose while a daemon runs, then report")
@@ -126,7 +128,9 @@ def main() -> None:
         case "status":
             print(status(config))
         case "tui":
-            tui(config)
+            tui(config, args.config)
+        case "answer":
+            answers(config)
         case "drain":
             print(drain(config))
         case "soak":

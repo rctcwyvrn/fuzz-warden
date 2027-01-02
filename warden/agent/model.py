@@ -5,6 +5,7 @@ from pathlib import Path
 
 WORKERS = ("developer", "explorer", "triage", "reporter")
 ROLES = ("planner", *WORKERS, "reviewer")
+ASIDE = "('summarizer', 'chat')"  # of SQL: roles with processes and limits of their own, which no settings name
 KINDS = ("claude-code", "opencode")
 
 

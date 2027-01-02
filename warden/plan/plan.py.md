@@ -5,7 +5,6 @@ name: plan
 The planner: which jobs are worth an hour. Crashes do not pass through it, as they always get a verdict.
 
 ```py-sig
-MOST = 3
 QUIET_HOURS = 6
 RETRY_MINUTES = 30
 def paused(conn, now: float) -> tuple[float, str] | None   # until when, and why
@@ -18,8 +17,8 @@ def plan(conn, config, program=None) -> tuple[Outcome, list[int]]
 ```
 
 ```ensures
-adds at most MOST jobs, and only for packages of the settings
-an idea that a job takes up waits no more
+adds jobs as `adopt` allows
+its task has the latest of the chat, if there was any
 it is not due while a job waits; otherwise after any attempt, or after QUIET_HOURS
 a failed session is tried again after RETRY_MINUTES
 it is due exactly if no job waits and it is not paused

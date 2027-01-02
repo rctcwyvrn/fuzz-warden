@@ -4,6 +4,7 @@ import json
 import sqlite3
 import time
 
+from warden.chat import talk
 from warden.cli.jobs import in_full
 from warden.config import Config
 from warden.report.report import place
@@ -58,7 +59,7 @@ def event(conn: sqlite3.Connection, number: int) -> str:
 
 
 def page(conn: sqlite3.Connection, config: Config, panel: str, item: int | str) -> str:
-    """[item] is one of the panel's `ids`. "status" is no panel but the banner, and has only one page."""
+    """[item] is one of the panel's `ids`. "status" is the banner and "chat" the talk with the planner: no panels, with one page each."""
     match panel:
         case "cores":
             lease = next((l for l in conn.execute(LIVE) if l["cpu"] == item), None)
@@ -69,6 +70,8 @@ def page(conn: sqlite3.Connection, config: Config, panel: str, item: int | str) 
             return agent_page.model(conn, config, item)
         case "status":
             return banner.page(conn)
+        case "chat":
+            return talk.page(conn)
         case "targets":
             return target(conn, item)
         case "crashes":

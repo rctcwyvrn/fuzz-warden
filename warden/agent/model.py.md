@@ -5,7 +5,7 @@ name: model
 Any model can work for any agent. A model is a program that runs sessions, a provider behind it, and its limits; a role names one model as primary and perhaps one as fallback.
 
 ```py-sig
-ROLES, WORKERS: tuple[str, ...]; KINDS: the programs there are
+ROLES, WORKERS: tuple[str, ...]; ASIDE: str; KINDS: the programs there are
 @dataclass(frozen=True)
 class Price: input: float; output: float; cached_input: float
 @dataclass(frozen=True)

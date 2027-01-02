@@ -23,6 +23,8 @@ packages that you consider. You can change nothing. Failures are judged without 
   with evidence over your own guesses. Spread the work: a package that had several jobs lately can wait for the others.
 - Nothing new for hours means little when a target has run for less than a day of CPU.
 - Read why earlier jobs failed. Give a failed subject again only in another way, and never a shelved one.
+- If the task has a chat, what the person said there counts for more than your own preferences. Requests in it that were
+  made into jobs are done with.
 - One job is one change. Split what is larger.
 
 # Your answer

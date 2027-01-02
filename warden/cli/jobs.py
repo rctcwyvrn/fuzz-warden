@@ -10,9 +10,9 @@ def clock(at: float) -> str:
 
 
 def listing(conn: sqlite3.Connection, now: float) -> str:
-    """In the order in which they are, or were, taken."""
+    """By number, but those that wait and that a person asked for come first, as they are taken first."""
     lines = []
-    for j in conn.execute("select * from jobs order by id").fetchall():
+    for j in conn.execute("select * from jobs order by state = 'waiting' and id in (select job_id from requests) desc, id").fetchall():
         tries = conn.execute("select * from attempts where job_id = ? order by id", (j["id"],)).fetchall()
         what = f"{j['id']:3} {j['state']:8} {j['kind']:8} {j['package']}: {j['subject']}"
         if tries:
@@ -29,6 +29,9 @@ def in_full(conn: sqlite3.Connection, number: int) -> str:
         raise SystemExit(f"there is no job {number}")
     parts = [f"job {number}, {job['state']}: {job['kind']}, {job['package']}: {job['subject']}", f"Goal: {job['goal']}",
              f"Why: {job['evidence']}"]
+    gone = conn.execute("select * from withdrawals where job_id = ? order by id", (number,)).fetchall()
+    if conn.execute("select 1 from requests where job_id = ?", (number,)).fetchone():
+        parts.append("A person asked for it in the chat.")
     opened = conn.execute("select * from reopenings where job_id = ? order by id", (number,)).fetchall()
     for a in conn.execute("select * from attempts where job_id = ? order by id", (number,)).fetchall():
         ended = f" to {clock(a['ended_at'])}, {a['outcome']}" if a["ended_at"] else ", at work"
@@ -38,4 +41,5 @@ def in_full(conn: sqlite3.Connection, number: int) -> str:
                          for m in (json.loads(r["payload"]) for r in ran))
         parts.append(f"# Attempt {a['id']}, {clock(a['started_at'])}{ended}{models}" + (f"\n\n{a['reason']}" if a["reason"] else ""))
         parts += [f"# Opened again, {clock(r['at'])}\n\n{r['reason']}" for r in opened if r["attempt_id"] == a["id"]]
+    parts += [f"# Withdrawn, {clock(w['at'])}\n\n{w['reason']}" for w in gone]
     return "\n\n".join(parts)

@@ -57,5 +57,5 @@ def facts(conn: sqlite3.Connection, config: Config, now: float) -> str:
         parts.append(f"# Groups of crashes: {len(seen)}, the latest first\n\n" + "\n".join(
             f"- group {g['id']}, {g['n']} {g['kind']}, last {clock(g['last'])}, {g['key']}: {short(g['error'], 200)}" for g in newest))
     if last := latest(conn):
-        parts.append(f"# Your last summary, of {clock(last['at'])}: {last['health']}\n\n{last['headline']}\n\n{last['text']}")
+        parts.append(f"# The last summary, of {clock(last['at'])}: {last['health']}\n\n{last['headline']}\n\n{last['text']}")
     return "\n\n".join([*parts, "# What was measured for each package", digest(conn, config, now)])

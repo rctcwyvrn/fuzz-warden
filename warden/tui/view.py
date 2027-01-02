@@ -5,6 +5,8 @@ from dataclasses import dataclass, field, replace
 
 from warden.tui.panels import NAMES
 
+CHAT = ("chat", "planner")  # the page that is drawn by chat.py
+
 
 @dataclass(frozen=True)
 class View:
@@ -13,6 +15,7 @@ class View:
     cursors: dict[str, int] = field(default_factory=dict)
     page: tuple[str, int | str] | None = None  # the panel and the thing that is shown in full
     top: int = 0  # the first line of the page that is in view
+    typed: str = ""  # a message to the planner that is not sent yet
 
     def cursor(self, count: int) -> int:
         """Of the panel in focus, which may have got shorter."""
@@ -62,6 +65,8 @@ def press(view: View, key: str, ids: list, room: int, names: Sequence[str] = NAM
         return replace(view, page=(view.focus, ids[at]), top=0)
     if key == "s":
         return replace(view, page=("status", "latest first"), top=0)
+    if key == "c":
+        return replace(view, page=CHAT, top=0)
     if key == "z":
         return replace(view, zoomed=not view.zoomed)
     if key == "esc":
