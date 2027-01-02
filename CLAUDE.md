@@ -61,8 +61,9 @@ can go on meanwhile.
 
 ## Settings
 
-`warden.toml` is for dune-fuzz's own packages. `example.toml` is for a repository of harnesses that an agent may change,
-and the tests read it. Real settings for such a repository stay out of this one: clover's are in the infra repository.
+`example.toml` is the only settings file here, and the tests read it. Without `--config`, `warden.toml` in the current
+directory is read: a copy of the example, which git ignores. Real settings stay out of this repository: clover's are in the
+infra repository, and others can be beside their harnesses.
 Two configurations can run at once if they share no core, state directory or unit prefix.
 
 - `source`: a git repository with a flake, whose packages are fuzzers that keep to `INTERFACE.md`

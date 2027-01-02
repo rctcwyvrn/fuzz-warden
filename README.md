@@ -19,8 +19,8 @@ with AFL++, replays an input and measures coverage, and a file that lists the ta
 
 ## Fuzzing
 
-No model is involved in this part. Set `source` (a flake whose packages are fuzzers), `packages`, `state` and `cores` in
-`warden.toml` first.
+No model is involved in this part. Copy `example.toml` to `warden.toml`, which git ignores, and set `source` (a flake whose
+packages are fuzzers), `packages`, `state` and `cores` first. `--config FILE` reads another file.
 
     nix-shell
     python -m warden build      # the packages in warden.toml, from its `source`
@@ -43,7 +43,7 @@ run beside the daemon:
     python -m warden --config FILE findings [N]   # what they think of the crashes
     python -m warden --config FILE job PACKAGE SUBJECT GOAL EVIDENCE    # give them one
 
-- Start from a copy of `example.toml`, for a repository of your own harnesses. Keep the copy out of this one.
+- They need the `[agent]` part of the settings, and `source` has to be a repository of your own harnesses.
 - They need [Claude Code](https://claude.com/claude-code), logged in, and use up its limits. The settings say how many
   sessions a day they may start. Another model can do most of the work through OpenCode, and leave Claude the
   reviews and the crashes.

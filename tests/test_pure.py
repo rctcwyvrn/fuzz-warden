@@ -64,9 +64,10 @@ def test_half_written_stats(tmp_path):
 
 
 def test_package_settings(tmp_path):
-    text = (Path(__file__).parent.parent / "warden.toml").read_text()
-    (tmp_path / "w.toml").write_text(text + '[packages.a]\nenvironment = { X = "1" }\n')
-    assert load(tmp_path / "w.toml").packages["a"].environment == {"X": "1"}
+    text = (Path(__file__).parent.parent / "example.toml").read_text()
+    (tmp_path / "w.toml").write_text(text + '[packages.a]\nenvironment = { X = "1" }\nargs = ["-t", "200"]\n')
+    package = load(tmp_path / "w.toml").packages["a"]
+    assert package.environment == {"X": "1"} and package.args == ("-t", "200")
     (tmp_path / "w.toml").write_text(text + '[packages.a]\nenviroment = { X = "1" }\n')
     with pytest.raises(ValueError):
         load(tmp_path / "w.toml")
@@ -75,12 +76,14 @@ def test_package_settings(tmp_path):
         load(tmp_path / "w.toml")
 
 
-def test_config_and_commit():
-    config = load(Path(__file__).parent.parent / "warden.toml")
+def test_config_and_commit(tmp_path):
+    config = load(Path(__file__).parent.parent / "example.toml")
     assert config.variants["values"].args == ("-r0",)
-    assert config.packages["h2"].args == ("-t", "200")
-    here = subprocess.run(["git", "-C", config.source, "rev-parse", "main"], capture_output=True, text=True, check=True)
-    assert commit_of(config.source, "main") == here.stdout.strip()
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "first"], check=True)
+    here = subprocess.run([*git, "rev-parse", "main"], capture_output=True, text=True, check=True)
+    assert commit_of(tmp_path, "main") == here.stdout.strip()
 
 
 def test_planted_header():

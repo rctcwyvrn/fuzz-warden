@@ -1,18 +1,21 @@
 ## Function
 
-Example settings for a repository of harnesses that an agent may change. The tests read them too.
+Example settings, to be copied. The tests read them too.
 
 ## Interface
 
-- Like `warden.toml`, with an `[agent]`, and a state directory and a unit prefix of its own
+- Read by `warden/config.py`; every key is required, except `[agent]` as a whole and what is marked as optional
+- `[variants.*]`: weight in the rotation, and arguments for afl-fuzz
+- `[packages.*]`: a package of the flake in `source`, with optional settings: `args`, `environment`, `min_stability`, `without`, a list of variants not to run, and `skip`, a list of targets that get no core, as `FILE/TEST`
 
 ## Implementation
 
 Real settings for private harnesses do not belong here: this repository is public, and a limit for one harness would need a commit in it. Clover's are in the infra repository.
 
-`[agent]` holds first guesses: what a session costs in practice is not measured yet. `warden.toml` has none, as its harnesses are not for an agent to change.
+`[agent]` holds first guesses: what a session costs in practice is not measured yet. `-J` has a small weight: a talk by AFL++'s maintainer reports no bug that it helped to find.
 
 ## Assertions
 
-- Shares no core, state directory or unit prefix with `warden.toml`
+- The name of a variant is also the name of its fuzzer in AFL++'s output directory
+- Exactly the variants with a weight of 1 or more have the guarantee of `max_gap_hours`
 - Names no harness that is not public

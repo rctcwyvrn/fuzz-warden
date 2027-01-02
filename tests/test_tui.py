@@ -34,7 +34,8 @@ def seen(active):
 
 @pytest.fixture
 def made_up(tmp_path, monkeypatch):
-    config = dataclasses.replace(load(Path(__file__).parent.parent / "warden.toml"), state=tmp_path)
+    config = dataclasses.replace(load(Path(__file__).parent.parent / "example.toml"), agent=None, state=tmp_path,
+                                 cores=(2, 3, 4, 5))
     conn, now = open_store(tmp_path), time.time()
     about = tmp_path / "toy/share/fuzz/manifest.json"
     about.parent.mkdir(parents=True)

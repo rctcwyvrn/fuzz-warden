@@ -58,7 +58,7 @@ def box(tmp_path, package, worker_id):
     worker = int(worker_id.removeprefix("gw")) if worker_id.startswith("gw") else 0
     cores = sorted(os.sched_getaffinity(0))
     config = dataclasses.replace(
-        load(ROOT / "warden.toml"), state=tmp_path, unit_prefix=f"wardentest{uuid.uuid4().hex[:8]}",
+        load(ROOT / "example.toml"), agent=None, state=tmp_path, unit_prefix=f"wardentest{uuid.uuid4().hex[:8]}",
         cores=(cores[worker % len(cores)],), grace_seconds=25, stall_seconds=15,
         packages={"jsonaf": Package()})
     conn = open_store(tmp_path)

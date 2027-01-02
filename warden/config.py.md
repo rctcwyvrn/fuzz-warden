@@ -23,7 +23,7 @@ a target to skip is not checked here, as the settings do not know the targets: `
 ```
 
 ```test
-values_args: (warden.toml) => variants["values"].args == ("-r0",)   # tests/test_pure.py::test_config_and_commit
+values_args: (example.toml) => variants["values"].args == ("-r0",)   # tests/test_pure.py::test_config_and_commit
 opencode: (a TOML file with [agent.opencode]) => its values  # tests/test_opencode.py::test_settings
 ```
 

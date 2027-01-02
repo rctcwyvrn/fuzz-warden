@@ -1,4 +1,4 @@
-"""Reads warden.toml."""
+"""Reads the settings, such as example.toml."""
 
 import tomllib
 from dataclasses import dataclass, field

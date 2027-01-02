@@ -1,17 +1,20 @@
-# For a repository of your own harnesses, which an agent may improve. Copy it out of this repository: what you
-# fuzz, and why a harness needs an exception, is easier to keep up to date beside the harnesses or the machine.
+# Copy this to warden.toml, which git ignores, or out of this repository: what you fuzz, and why a harness needs an
+# exception, is easier to keep up to date beside the harnesses or the machine. Paths may start with ~.
 state = "~/.local/state/fuzz-warden-example"
-source = "~/code/harnesses"
+source = "~/code/harnesses"  # a git repository with a flake whose packages are fuzzers
 unit_prefix = "wardenex"
 
 # One fuzzer each. Not the agent's.
 cores = [6]
 memory_max = "4G"
 lease_minutes = 120
+# How long a fuzzer may take to prove that it works, and to go without running anything later.
 grace_seconds = 300
 stall_seconds = 300
 min_stability = 90.0
+# A target that fails this often in a row is left alone until the next build.
 max_failures = 3
+# No target waits longer than this for its next plain lease.
 max_gap_hours = 24
 
 [variants.plain]
@@ -26,6 +29,7 @@ args = ["-r0"]
 weight = 0.1
 args = ["-J"]
 
+# Only for `agent`, which improves the harnesses in `source`. Leave all of it out to only fuzz.
 # The model works on the login of whoever runs this, and shares its limits with them.
 [agent]
 branch = "agent"  # not main, until the gate has refused a set of bad changes

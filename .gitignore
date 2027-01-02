@@ -3,3 +3,5 @@ __pycache__/
 .ruff_cache/
 .claude/chat/
 /state/
+# Your own copy of example.toml.
+/warden.toml
