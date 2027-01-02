@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from warden.agent.run import die_with_parent
+from warden.agent.process import die_with_parent
 from warden.agent.serve import serve
 from warden.report.desk import Desk, tools
 
