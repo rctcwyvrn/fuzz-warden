@@ -1,4 +1,4 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|setup-agents|agent|findings|daemon|crashes|status|tui|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|setup-agents|agent|service|findings|daemon|crashes|status|tui|drain|resume|soak"""
 
 import argparse
 import os
@@ -19,6 +19,7 @@ from warden.cli.verify import verify
 from warden.config import load
 from warden.daemon import run
 from warden.report.report import place
+from warden.service.service import ACTIONS, service
 from warden.setup.setup import setup
 from warden.soak.soak import soak
 from warden.store.schema import open_store
@@ -53,6 +54,9 @@ def main() -> None:
     commands.add_parser("setup-agents", help="choose a primary and a fallback model for each agent")
     a = commands.add_parser("agent", help="work on the jobs, and judge what comes of it")
     a.add_argument("--once", action="store_true")
+    u = commands.add_parser("service", help="run the daemon or the agents as units of systemd")
+    u.add_argument("action", choices=ACTIONS)
+    u.add_argument("which", nargs="*", help="daemon or agent; by default the daemon, and for status both")
     f = commands.add_parser("findings", help="what triage decided; can describe unreported bugs")
     f.add_argument("number", nargs="?", type=int)
     d = commands.add_parser("daemon", help="run fuzzers until stopped")
@@ -93,6 +97,8 @@ def main() -> None:
             if config.agent is None and sys.stdin.isatty() and setup(args.config):
                 config = load(args.config)
             agent(config, args.config, args.once)
+        case "service":
+            raise SystemExit(0 if service(config, args.config, args.action, args.which) else 1)
         case "findings":
             print(listing(open_store(config.state), args.number))
             if args.number and (kept := place(config, args.number)).exists():

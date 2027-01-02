@@ -4,12 +4,13 @@ The command line.
 
 ## Interface
 
-- `python -m warden [--config FILE] build|verify|planted|gate|job|jobs|setup-agents|agent|findings|daemon|crashes|status|tui|drain|resume|soak`
+- `python -m warden [--config FILE] build|verify|planted|gate|job|jobs|setup-agents|agent|service|findings|daemon|crashes|status|tui|drain|resume|soak`
 - `verify [PACKAGE...] [--variant V]`: exits with 0 if every target works
 - `planted [PACKAGE | PACKAGE/BUG ...] [--revision R] [--seconds S]`: exits with 0 if every planted bug is noticed
 - `gate HEAD [--base B] [--compare-seconds S] [--hunt-seconds S]`: exits with 0 if the change may be merged, and merges nothing
 - `job PACKAGE SUBJECT GOAL EVIDENCE`, `agent [--once]`: the agent loop
 - `setup-agents`: asks for a primary and a fallback model for each agent, and writes them into the settings. `agent` does so first if there is no `[agent]` and somebody is at the terminal
+- `service install|start|status|restart|stop [daemon] [agent]`: units of systemd. Exits with 0 if it went well, and `status` if they work
 - `jobs [NUMBER]`: what came of the jobs, one line each or one in full
 - `findings [NUMBER]`: what triage decided, all by title or one in full
 - `crashes [--minutes M] [--cpu N]`: examines what fuzzers saved since the last time, and lists the groups

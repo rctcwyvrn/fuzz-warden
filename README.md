@@ -31,6 +31,12 @@ packages are fuzzers), `packages`, `state` and `cores` first. `--config FILE` re
     python -m warden crashes    # put what was saved into groups
     python -m warden drain      # end everything; `resume` undoes it
 
+To keep the daemon running after a logout or a reboot, let systemd run it. `start`, `stop`, `restart` and `status` work the
+same way, and with `agent` instead of `daemon` they are about the agents:
+
+    python -m warden service install daemon
+    python -m warden service start daemon
+
 The state directory can hold bugs that nobody has reported: keep it private.
 
 ## Agents

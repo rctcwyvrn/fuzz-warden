@@ -42,6 +42,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     jobs [NUMBER]                            # what came of them, and what waits
     setup-agents                             # choose a primary and a fallback model for each agent
     agent [--once]                           # work on the jobs, and merge what passes
+    service install|start|status|restart|stop [daemon] [agent]   # as units of systemd; the daemon by default
     findings [NUMBER]                        # what triage decided
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
@@ -90,7 +91,8 @@ Every key is required and unknown ones are errors, so that a typo cannot become 
 7. `tui/` shows all this in the terminal: a thread reads snapshots, and pure functions draw them.
 8. `store/` is the database. Everything that a restart must survive is there. `soak/` tests all this for a day.
 
-Units end when the user logs out, unless lingering is on: `loginctl enable-linger`.
+Units end when the user logs out, unless lingering is on: `loginctl enable-linger`, which `service install` does.
+A service (`service/`) runs from the checkout that installed it: install it again from another one before removing that.
 
 ## The agent loop, in progress
 
