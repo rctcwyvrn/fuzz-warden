@@ -26,17 +26,23 @@ ANSWER = {
                        "goal": TEXT, "evidence": TEXT, "idea": {"type": "integer"}}}}}}
 
 
-def due(conn: sqlite3.Connection, now: float) -> bool:
-    """If nothing waits, and something has happened since the last time, or that was long ago."""
-    if conn.execute("select 1 from jobs where state = 'waiting'").fetchone():
-        return False
-    if conn.execute("select 1 from sessions where role = 'planner' and outcome = 'failed' and ended_at > ?",
-                    (now - 60 * RETRY_MINUTES,)).fetchone():
-        return False
+def paused(conn: sqlite3.Connection, now: float) -> tuple[float, str] | None:
+    """Until when there is no new plan, and why: the last one failed, or nothing has happened since."""
+    failed = conn.execute("select ended_at, detail from sessions where role = 'planner' and outcome = 'failed' and ended_at > ?"
+                          " order by ended_at desc limit 1", (now - 60 * RETRY_MINUTES,)).fetchone()
+    if failed:
+        return failed["ended_at"] + 60 * RETRY_MINUTES, f"the last session failed: {failed['detail']}"
     last = conn.execute("select max(started_at) at from sessions where role = 'planner' and outcome = 'answered'").fetchone()["at"]
     if last is None or now - last > QUIET_HOURS * 3600:
-        return True
-    return conn.execute("select 1 from attempts where ended_at > ?", (last,)).fetchone() is not None
+        return None
+    if conn.execute("select 1 from attempts where ended_at > ?", (last,)).fetchone():
+        return None
+    return last + QUIET_HOURS * 3600, "nothing has happened since the last plan"
+
+
+def due(conn: sqlite3.Connection, now: float) -> bool:
+    """If nothing waits, and planning is not paused."""
+    return not conn.execute("select 1 from jobs where state = 'waiting'").fetchone() and paused(conn, now) is None
 
 
 def plan(conn: sqlite3.Connection, config: Config, program: str | None = None) -> tuple[Outcome, list[int]]:

@@ -12,12 +12,24 @@ from warden.loop.turn import turn
 from warden.merge.branch import Conflict, up_to_date
 from warden.merge.probation import probation
 from warden.merge.push import push
-from warden.plan.plan import due, plan
+from warden.plan.plan import due, paused, plan
 from warden.store.schema import open_store
 from warden.triage.queue import queue
 from warden.work import jobs
 
 MINUTES = 10
+
+
+def idle(conn: sqlite3.Connection, config: Config, now: float) -> str:
+    """Says also why there is no new plan, or a wrong setting looks like a lack of work."""
+    if conn.execute("select 1 from jobs where state = 'waiting'").fetchone():
+        return "no job may start: the models for those that wait rest"
+    until, reason = paused(conn, now) or (now, "")
+    if (seconds := wait(conn, config.agent, "planner", now)) > until - now:
+        until, reason = now + seconds, "the planner's models rest, or its sessions of the day are used up"
+    if not reason:
+        return "no job waits"
+    return f"no job waits, and planning is paused until {time.strftime('%H:%M', time.localtime(until))}: {' '.join(reason.split())[:300]}"
 
 
 def step(conn: sqlite3.Connection, config: Config, settings: Path, program: str | None = None) -> tuple[str, float]:
@@ -35,7 +47,7 @@ def step(conn: sqlite3.Connection, config: Config, settings: Path, program: str 
     if (seconds := wait(conn, config.agent, "worker", time.time())) > 0:
         return "\n".join([*said, f"no job may start for {seconds / 60:.0f} minutes"]), min(seconds, 600)
     came = turn(conn, config, settings, program)
-    return "\n".join([*said, came or "no job waits"]), 0 if came else 300
+    return "\n".join([*said, came or idle(conn, config, time.time())]), 0 if came else 300
 
 
 def agent(config: Config, settings: Path, once: bool) -> None:

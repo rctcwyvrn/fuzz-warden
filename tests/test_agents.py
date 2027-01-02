@@ -162,7 +162,22 @@ def test_step(state, tmp_path, monkeypatch):
     said, seconds = loop.step(conn, config, settings, says(tmp_path, structured_output=both))
     assert "planned 0 jobs" in said and "no job waits" in said and seconds > 0
     said, _ = loop.step(conn, config, settings, "/nonexistent")
-    assert said == "no job waits"
+    assert said.startswith("no job waits, and planning is paused until") and "nothing has happened" in said
+
+
+def test_idle(state):
+    """A planner that cannot work must not look like a lack of work."""
+    _, config, _, conn = state
+    now = time.time()
+    assert loop.idle(conn, config, now) == "no job waits"
+    conn.execute("insert into sessions (role, started_at, ended_at, outcome, detail) values ('planner', ?, ?, 'failed', ?)",
+                 (now - 60, now - 60, "no such\nmodel"))
+    at = time.strftime("%H:%M", time.localtime(now - 60 + 60 * planning.RETRY_MINUTES))
+    assert loop.idle(conn, config, now) == f"no job waits, and planning is paused until {at}: the last session failed: no such model"
+    spent = dataclasses.replace(config, agent=dataclasses.replace(config.agent, planner_sessions=0))
+    assert "used up" in loop.idle(conn, spent, now)
+    jobs.add(conn, "harness", "jsonaf", "s", "g", "e")
+    assert "rest" in loop.idle(conn, config, now) and "planning" not in loop.idle(conn, config, now)
 
 
 def test_step_waits_for_a_person(state, monkeypatch):
