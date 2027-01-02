@@ -1,17 +1,26 @@
 # fuzz-warden
 
-Runs the fuzzers that [dune-fuzz](https://github.com/rctcwyvrn/dune-fuzz) builds for weeks. It gives cores to the
-targets that are worth it, checks that each fuzzer really works, and puts crashes into groups.
+Runs fuzzers for weeks. It gives cores to the targets that are worth it, checks that each fuzzer really works, and puts
+crashes into groups.
 
 If you let them, agents improve the harnesses in the meantime, and look into what the fuzzers find.
 
-It runs [other fuzzers](INTERFACE.md) too, if their nix packages offer the same.
-
 Early work, for x86_64 Linux with systemd and nix.
+
+## Fuzzers
+
+It runs any fuzzer, for any language, whose nix packages offer a small [interface](INTERFACE.md): a command that fuzzes
+with AFL++, replays an input and measures coverage, and a file that lists the targets. These do:
+
+| Fuzzer | Language | Fuzzes |
+|---|---|---|
+| [dune-fuzz](https://github.com/rctcwyvrn/dune-fuzz) | OCaml | quickcheck tests of dune projects |
+| [haskell-fuzz](https://github.com/rctcwyvrn/haskell-fuzz) | Haskell | QuickCheck tests of cabal packages |
 
 ## Fuzzing
 
-No model is involved in this part. Set `source`, `state` and `cores` in `warden.toml` first.
+No model is involved in this part. Set `source` (a flake whose packages are fuzzers), `packages`, `state` and `cores` in
+`warden.toml` first.
 
     nix-shell
     python -m warden build      # the packages in warden.toml, from its `source`
@@ -26,7 +35,8 @@ The state directory can hold bugs that nobody has reported: keep it private.
 
 ## Agents
 
-They plan jobs, change harnesses, judge crashes, and write up bugs of the libraries. They run beside the daemon:
+They plan jobs, change harnesses, judge crashes, and write up bugs of the libraries, so far only of those in OCaml. They
+run beside the daemon:
 
     python -m warden --config FILE agent          # work until stopped
     python -m warden --config FILE jobs [N]       # what came of their jobs, and what waits
