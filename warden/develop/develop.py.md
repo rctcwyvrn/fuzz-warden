@@ -7,7 +7,7 @@ Gives a job to the harness developer, and turns what it leaves into a commit for
 ```py-sig
 @dataclass(frozen=True)
 class Developed: outcome: Outcome; commit: str | None
-def task(job, failures, known, library: Path) -> str
+def task(job, failures, known, library: Path, change: Earlier | None = None) -> str
 def develop(conn, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str, program: str | None = None) -> Developed
 ```
 
@@ -21,10 +21,12 @@ commit is set exactly if the session answered and says that it changed something
 the commit is on refs/warden/attempt-N, and on no branch
 when it returns, no fuzzer of the session runs
 earlier refusals are part of the task
+the files start with the change of the last attempt that left one, if it still fits (`earlier.py`)
 ```
 
 ```test
 develop: (a program that edits a file) => a commit with the edit   # tests/test_develop.py::test_develop
+again: (a second attempt) => the commit has both edits, on top of base   # tests/test_develop.py::test_goes_on_from_the_refused_change
 ```
 
 ## Implementation

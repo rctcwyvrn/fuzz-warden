@@ -62,7 +62,7 @@ def after_failure(conn: sqlite3.Connection, job: int) -> str:
 def undo(conn: sqlite3.Connection, attempt: int, reason: str) -> str:
     """A success turned out to be none. Returns the job's new state."""
     with transaction(conn):
-        conn.execute("update attempts set outcome = 'failed', reason = reason || ? where id = ?", (f"\n\n{reason}", attempt))
+        conn.execute("update attempts set outcome = 'failed', reason = ? || reason where id = ?", (f"{reason}\n\n", attempt))
         job = conn.execute("select * from jobs where id = (select job_id from attempts where id = ?)", (attempt,)).fetchone()
         again = conn.execute("select 1 from jobs where kind = ? and package = ? and subject = ? and state in ('waiting','running')",
                              (job["kind"], job["package"], job["subject"])).fetchone()

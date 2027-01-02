@@ -27,4 +27,6 @@ reviewer: (the writer is the primary) => the other one first   # tests/test_mode
 
 Interrupted attempts do not count as failures here either, so after one the same model starts again. Nor do those from before a shelved job was opened again.
 
-If the only other reviewer rests or there is none, the writer's model reviews, in a new session that does not see the first. Triage keeps its order, as nothing checks its verdicts.
+If the only other reviewer rests or there is none, the writer's model reviews, in a new session that does not see the first. "The writer" is the model of this attempt. If it went on from the change of another model (`develop/earlier.py`), that model may review a change that is partly its own, and has then been worked on by someone else.
+
+Triage keeps its order, as nothing checks its verdicts.

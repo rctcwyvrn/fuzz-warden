@@ -12,6 +12,7 @@ from warden.config import Config
 from warden.crashes.error import error_of
 from warden.crashes.reached import harness_directories
 from warden.develop import unreached as report
+from warden.develop.restore import restore
 from warden.develop.tree import commit
 from warden.develop.workspace import Workspace
 from warden.gate import change
@@ -128,6 +129,9 @@ class Bench:
         outcome = hunt_all(config, found, built, seconds)[f"{self.package}/{bug}"]
         return f"noticed after {outcome.seconds:.0f} s" if outcome.noticed else f"NOT noticed after {outcome.seconds:.0f} s: {outcome.detail}"
 
+    def restore(self, file: str) -> str:
+        return "as before:\n" + "\n".join(restore(self.config.source, self.base, self.workspace.repository, file))
+
 
 def tools(bench: Bench) -> list[Tool]:
     text, number = {"type": "string"}, {"type": "integer"}
@@ -146,4 +150,7 @@ def tools(bench: Bench) -> list[Tool]:
         Tool("planted", "Fuzzes the library with planted/PACKAGE/BUG.patch in it, and says if the harness notices. Takes a minute"
              " more than `seconds`, for the first inputs.", {"bug": {"type": "string", "description": "the name without .patch"},
                                                              "seconds": number}, bench.planted),
+        Tool("restore", "Puts a file of the harness repository back as it was before anybody worked on this job, and removes it if it is new.",
+             {"file": {"type": "string", "description": "such as planted/PACKAGE/BUG.patch, or empty for every file that was changed"}},
+             bench.restore),
     ]

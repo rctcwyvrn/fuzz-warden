@@ -22,7 +22,7 @@ recover: the caller holds the lock "agent", so no attempt is really running
 ```
 
 ```ensures
-undo: a success becomes a failure with a further reason, and counts as one
+undo: a success becomes a failure with a further reason, which comes first, and counts as one
 a subject that is open or shelved is not added again; one that is done may be
 two failed attempts shelve a job; those before it was opened again (`reopen.py`) do not count
 begin takes those that a person asked for first, and otherwise the oldest

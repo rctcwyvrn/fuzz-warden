@@ -54,14 +54,15 @@ def harness(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlit
     say(f"for the gate: {done.commit}\n{summary}")
     with borrowed(conn, config, say) as wider:
         verdict = gate(wider, base, done.commit, say=say)
-    reason = f"{summary}\n\nThe gate: {verdict}"
+    # What decided comes first: many readers, such as the planner, only see the start.
+    reason = f"The gate: {verdict}\n\nThe developer: {summary}"
     if not verdict.passes:
         return Came("failed", reason, done.commit)
     read = reviewed(conn, config, attempt, base, done.commit, program)
     outcome = "succeeded" if read.passes else "interrupted" if read.outcome.kind == "limited" else "failed"
-    reason += f"\n\nThe review: {read}"
+    reason = f"The review: {read}\n\n{reason}"
     if outcome == "succeeded":
-        reason += f"\n\nMerge {merge(conn, config, attempt, base, done.commit)}, on probation."
+        reason = f"Merge {merge(conn, config, attempt, base, done.commit)}, on probation.\n\n{reason}"
     return Came(outcome, reason, done.commit)
 
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from warden.agent.outcome import Outcome
 from warden.config import Config
+from warden.develop.earlier import Earlier, earlier, told
 from warden.develop.session import TEXT, at_bench, listed
 from warden.develop.tree import commit, git
 from warden.work import facts, jobs
@@ -23,11 +24,14 @@ class Developed:
     commit: str | None  # None if there is nothing for the gate
 
 
-def task(job: sqlite3.Row, failures: list[sqlite3.Row], known: list[sqlite3.Row], library: Path) -> str:
+def task(job: sqlite3.Row, failures: list[sqlite3.Row], known: list[sqlite3.Row], library: Path,
+         change: Earlier | None = None) -> str:
     parts = [f"Package: {job['package']}\nThe library's source: {library}", f"# Job: {job['subject']}", job["goal"],
              f"# Why\n\n{job['evidence']}"]
     if failures:
-        parts.append("# Tried before, and refused\n\n" + "\n\n".join(f["reason"] for f in failures))
+        parts.append("# Tried before, and refused\n\n" + "\n\n".join(f"Attempt {f['id']}: {f['reason']}" for f in failures))
+    if change:
+        parts.append(told(change))
     if known:
         parts.append("# Known about this version of the harness\n\n" + "\n".join(
             f"- {f['text']} (shown by: {f['command']})" for f in known))
@@ -37,10 +41,12 @@ def task(job: sqlite3.Row, failures: list[sqlite3.Row], known: list[sqlite3.Row]
 def develop(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str,
             program: str | None = None) -> Developed:
     """[settings] is the file that [config] was read from. Needs to be `apart`."""
+    failures = jobs.history(conn, job["id"])
+    change = earlier(config.source, failures, base)
     outcome, space = at_bench(
         conn, config, settings, role="developer", package=job["package"], attempt=attempt, base=base, brief=BRIEF,
-        task=lambda space: task(job, jobs.history(conn, job["id"]), facts.current(conn, job["package"], base), space.library),
-        schema=ANSWER, writes=True, program=program)
+        task=lambda space: task(job, failures, facts.current(conn, job["package"], base), space.library, change),
+        schema=ANSWER, writes=True, files=change and change.files, program=program)
     if outcome.kind != "answered":
         return Developed(outcome, None)
     for fact in outcome.answer["facts"]:

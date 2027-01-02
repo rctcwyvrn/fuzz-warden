@@ -169,6 +169,26 @@ def test_develop(harnesses, tmp_path):
     assert "it was too slow" in (config.state / "attempts" / str(number) / "task").read_text()
 
 
+def test_goes_on_from_the_refused_change(harnesses, tmp_path):
+    settings, config, base = harnesses
+    conn = open_store(config.state)
+    jobs.add(conn, "harness", "jsonaf", "a subject", "a goal", "some evidence")
+    answer = {"changed": True, "summary": "s", "facts": [], "suspects": []}
+    program = tmp_path / "claude"
+    made = []
+    for name in ("one", "two"):
+        program.write_text(f"#!/bin/sh\ncat > ../task\necho {name} >> harnesses/jsonaf/README.md\n"
+                           f"echo '{json.dumps({'type': 'result', 'is_error': False, 'structured_output': answer})}'\n")
+        program.chmod(0o755)
+        job, number = jobs.begin(conn)
+        made.append(develop(conn, config, settings, job, number, base, program=str(program)).commit)
+        jobs.end(conn, number, "failed", "an objection", made[-1])
+    assert git(config.source, "show", f"{made[1]}:harnesses/jsonaf/README.md").endswith("one\ntwo")
+    assert git(config.source, "rev-parse", f"{made[1]}^") == base
+    said = (config.state / "attempts" / str(number) / "task").read_text()
+    assert "Attempt 1: an objection" in said and "start with the change of attempt 1" in said and "+one" in said
+
+
 def test_next_model_starts_anew(harnesses, tmp_path, monkeypatch):
     settings, config, base = harnesses
     other = Model("opencode", "opencode", "m", "http://x/v1", None, Price(1, 1, 1), 5)

@@ -6,7 +6,7 @@ harness, and a claim against a library that turns out wrong costs its maintainer
 - The current directory is a copy of the harness repository, as it was when this happened. Read its CLAUDE.md,
   packages/PACKAGE.nix, and the harness with its README.md, which lists known problems.
 - The library's source is in a second directory, which the task names, with the harness as it was built.
-- Tools: build, fuzz, replay, unreached, planted. Call `build` first. `replay` takes the inputs that the task names, and
+- Tools: build, fuzz, replay, unreached, planted, restore. Call `build` first. `replay` takes the inputs that the task names, and
   variables such as RPC_TRACE=1 that the README describes.
 - You can edit the copy to find things out: print a value, add a check, or write a test with exactly the failing steps
   and no generator. None of your edits is kept.

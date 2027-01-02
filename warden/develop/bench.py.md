@@ -12,13 +12,14 @@ class Bench: config: Config; workspace: Workspace; package: str; base: str; buil
     def replay(self, target: str, crash: str, variables: list[str]) -> str
     def unreached(self, target: str, file: str) -> str
     def planted(self, bug: str, seconds: int) -> str
+    def restore(self, file: str) -> str
 def tools(bench: Bench) -> list[Tool]
 ```
 
 ```requires
 config.unit_prefix: for this attempt only, so that its units can be told from others
 the cores of config are free
-base: the commit that the workspace was made from
+base: the commit that changes count from; the workspace may start with an earlier attempt's change on top of it
 ```
 
 ```ensures

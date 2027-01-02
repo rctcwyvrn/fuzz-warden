@@ -13,6 +13,7 @@ from warden.develop.tree import git
 from warden.gate.change import Changed, forbidden
 from warden.gate.gate import Verdict
 from warden.loop import turn as agent
+from warden.plan.digest import digest
 from warden.review import review as reviewing
 from warden.store.schema import open_store
 from warden.work import jobs
@@ -90,7 +91,7 @@ def test_no_instructions_for_later_sessions(name):
 def test_turn_needs_both(change, tmp_path, monkeypatch):
     config, conn, _, head = change
     made = agent.develop.__globals__["Developed"](
-        agent.develop.__globals__["Outcome"]("answered", {"summary": "s", "suspects": []}, ""), head)
+        agent.develop.__globals__["Outcome"]("answered", {"summary": "all is well " * 100, "suspects": []}, ""), head)
     monkeypatch.setattr(agent, "develop", lambda *_: made)
     monkeypatch.setattr(agent, "merge", lambda *_: merged.append(1) or 1)
     merged, slept = [], []
@@ -98,7 +99,7 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "time", SimpleNamespace(sleep=slept.append, time=time.time))
     def turn(verdict, **more):
         monkeypatch.setattr(agent, "gate", lambda *_, **__: verdict)
-        jobs.add(conn, "harness", "jsonaf", f"{verdict}{more}", "g", "e")
+        jobs.add(conn, "harness", "jsonaf", "s", "g", "e")
         said = agent.turn(conn, config, tmp_path, program=says(tmp_path, **more))
         conn.execute("update jobs set state = 'done'")
         return said
@@ -107,12 +108,14 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
     assert merged == [1]
     objected = turn(good, structured_output={"objections": [OBJECTION]})
     assert objected.startswith("failed") and "a wider tolerance" in objected
+    assert "a wider tolerance" in digest(conn, config)  # which cuts reasons
     assert turn(good, is_error=True, api_error_status=429).startswith("interrupted")
     assert sum(slept) == agent.REVIEW_HOURS * 3600
     conn.execute("update events set at = at - 3600")  # The limit is over.
     assert turn(good, is_error=True, result="broken").startswith("failed")
     before = conn.execute("select count(*) from sessions").fetchone()[0]
     assert turn(Verdict(["worse"]), structured_output=none).startswith("failed")
+    assert "- worse" in digest(conn, config)
     assert conn.execute("select count(*) from sessions").fetchone()[0] == before
     assert merged == [1]
 

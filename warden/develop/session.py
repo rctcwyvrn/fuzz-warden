@@ -15,7 +15,7 @@ from warden.config import Config
 from warden.develop.workspace import Workspace, prepare
 
 TEXT = {"type": "string"}
-TOOLS = ("build", "fuzz", "replay", "unreached", "planted")
+TOOLS = ("build", "fuzz", "replay", "unreached", "planted", "restore")
 # From wherever the session starts it, and not from a directory of the agent's.
 SERVER = (f"import sys; sys.path.insert(0, {str(Path(__file__).parents[2])!r});"
           " from warden.develop.server import main; main()")
@@ -33,8 +33,10 @@ def sweep(prefix: str) -> None:
 
 def at_bench(conn: sqlite3.Connection, config: Config, settings: Path, *, role: str, package: str, attempt: int,
              base: str, brief: Path, task: Callable[[Workspace], str], schema: dict, writes: bool,
-             saved: Sequence[Path] = (), program: str | None = None) -> tuple[Outcome, Workspace | None]:
-    """[settings] is the file that [config] was read from. Needs to be `apart`."""
+             saved: Sequence[Path] = (), files: str | None = None,
+             program: str | None = None) -> tuple[Outcome, Workspace | None]:
+    """[settings] is the file that [config] was read from. The session starts with the files of the commit [files], if they
+    are not to be those of [base]. Needs to be `apart`."""
     home, prefix = config.state / "attempts" / str(attempt), f"{config.unit_prefix}-attempt{attempt}"
     built = build(config.source, base, package, config.state / "attempts" / "roots" / str(attempt))
     if built.path is None:
@@ -42,7 +44,7 @@ def at_bench(conn: sqlite3.Connection, config: Config, settings: Path, *, role: 
 
     def start() -> Workspace:
         sweep(prefix)
-        space = prepare(home, config.source, base, built.path)
+        space = prepare(home, config.source, files or base, built.path)
         space.saved.mkdir()
         for path in saved:
             shutil.copyfile(path, space.saved / path.name)

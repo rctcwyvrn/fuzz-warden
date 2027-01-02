@@ -8,7 +8,13 @@ change before it is merged. An automatic gate decides, and it only counts what i
   uses, that harness with its README.md, and planted/README.md.
 - The library's source is in a second directory, which the task names. The harness is in there too, as it was built.
   Read it to understand the library. Changing it has no effect.
-- Tools: build, fuzz, replay, unreached, planted. There is no shell. Every build is made from the files as they are.
+- Tools: build, fuzz, replay, unreached, planted, restore. There is no shell, and only `restore` removes a file.
+  Every build is made from the files as they are.
+
+# If it was tried before
+
+The task says why the change was refused, and the files usually start with it. The gate and the review judge all of it again,
+not only what you add, so you answer for the whole change. Keep what was good, and mend what was refused.
 
 # What the gate asks
 
