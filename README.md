@@ -16,6 +16,7 @@ No model is involved in this part. Set `source`, `state` and `cores` in `warden.
     python -m warden verify     # start each target until it is seen to work
     python -m warden daemon     # fuzz until stopped
     python -m warden status     # what runs, measured now
+    python -m warden tui        # the same and more, as a dashboard that stays up to date
     python -m warden crashes    # put what was saved into groups
     python -m warden drain      # end everything; `resume` undoes it
 

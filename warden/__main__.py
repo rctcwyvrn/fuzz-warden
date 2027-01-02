@@ -1,4 +1,4 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|agent|findings|daemon|crashes|status|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|agent|findings|daemon|crashes|status|tui|drain|resume|soak"""
 
 import argparse
 import os
@@ -20,6 +20,7 @@ from warden.daemon import run
 from warden.report.report import place
 from warden.soak.soak import soak
 from warden.store.schema import open_store
+from warden.tui.screen import tui
 from warden.work.findings import listing
 
 
@@ -57,6 +58,7 @@ def main() -> None:
     c.add_argument("--minutes", type=float, default=60)
     c.add_argument("--cpu", type=int, help="one that runs no fuzzer by default")
     commands.add_parser("status", help="what runs now")
+    commands.add_parser("tui", help="watch everything in the terminal; can show unreported bugs")
     commands.add_parser("drain", help="end all leases, and start no more")
     commands.add_parser("resume", help="undo drain")
     s = commands.add_parser("soak", help="break things on purpose while a daemon runs, then report")
@@ -93,6 +95,8 @@ def main() -> None:
             print(crashes(config, args.minutes, args.cpu))
         case "status":
             print(status(config))
+        case "tui":
+            tui(config)
         case "drain":
             print(drain(config))
         case "soak":

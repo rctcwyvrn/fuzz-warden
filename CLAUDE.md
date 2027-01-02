@@ -44,6 +44,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
     status                                   # asks systemd and /proc, not only the store
+    tui                                      # a dashboard of everything; changes nothing
     drain, resume                            # end all leases; start again
     soak [--hours H] [--every-minutes M]     # break fuzzers on purpose, and report whether the daemon noticed
 
@@ -83,7 +84,8 @@ Every key is required and unknown ones are errors, so that a typo cannot become 
 5. `crashes/` replays what was saved, shrinks it, and groups it by error and by the functions of the library it needs.
 6. `planted/` fuzzes libraries with a bug put there on purpose, one for each check of a harness. It counts as noticed
    only if a crash replays with the expected message, and passes without the bug.
-7. `store/` is the database. Everything that a restart must survive is there. `soak/` tests all this for a day.
+7. `tui/` shows all this in the terminal: a thread reads snapshots, and pure functions draw them.
+8. `store/` is the database. Everything that a restart must survive is there. `soak/` tests all this for a day.
 
 Units end when the user logs out, unless lingering is on: `loginctl enable-linger`.
 
