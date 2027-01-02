@@ -13,6 +13,7 @@ from warden.agent.claude_run import environment
 from warden.agent.model import ROLES, Model, Price, models, roles
 from warden.agent.order import order
 from warden.config import load
+from warden.plan.plan import QUIET_HOURS, RETRY_MINUTES, due
 from warden.store.events import record
 from warden.store.schema import open_store
 from warden.work import jobs
@@ -119,3 +120,13 @@ def test_settings_from_before(tmp_path):
     (tmp_path / "w.toml").write_text(old)
     with pytest.raises(ValueError, match="setup-agents"):
         load(tmp_path / "w.toml")
+
+
+def test_planner_tries_again(tmp_path):
+    conn, now = open_store(tmp_path), time.time()
+    def planned(ago, outcome):
+        conn.execute("insert into sessions (role, started_at, ended_at, outcome) values ('planner', ?, ?, ?)", (now - ago, now - ago, outcome))
+    planned(60, "failed")
+    assert not due(conn, now) and due(conn, now + 60 * RETRY_MINUTES)
+    planned(30, "answered")
+    assert not due(conn, now + 60 * RETRY_MINUTES) and due(conn, now + 3600 * QUIET_HOURS)

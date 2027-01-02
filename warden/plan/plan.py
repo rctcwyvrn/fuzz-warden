@@ -17,6 +17,7 @@ from warden.work import ideas, jobs
 BRIEF = Path(__file__).with_name("brief.md")
 MOST = 3
 QUIET_HOURS = 6
+RETRY_MINUTES = 30  # after a session that gave no plan
 ANSWER = {
     "type": "object", "required": ["reasons", "jobs"],
     "properties": {"reasons": TEXT, "jobs": {"type": "array", "items": {
@@ -29,7 +30,10 @@ def due(conn: sqlite3.Connection, now: float) -> bool:
     """If nothing waits, and something has happened since the last time, or that was long ago."""
     if conn.execute("select 1 from jobs where state = 'waiting'").fetchone():
         return False
-    last = conn.execute("select max(started_at) at from sessions where role = 'planner' and outcome != 'limited'").fetchone()["at"]
+    if conn.execute("select 1 from sessions where role = 'planner' and outcome = 'failed' and ended_at > ?",
+                    (now - 60 * RETRY_MINUTES,)).fetchone():
+        return False
+    last = conn.execute("select max(started_at) at from sessions where role = 'planner' and outcome = 'answered'").fetchone()["at"]
     if last is None or now - last > QUIET_HOURS * 3600:
         return True
     return conn.execute("select 1 from attempts where ended_at > ?", (last,)).fetchone() is not None
