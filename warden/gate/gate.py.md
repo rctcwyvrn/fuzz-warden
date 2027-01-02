@@ -20,13 +20,15 @@ base: what main is now, or the verdict says nothing about the merge
 ```ensures
 passes only if there is no problem and the change is good for something
 good for something: it notices a planted bug that no target of the old harness notices, reaches at least FEWEST_BRANCHES of the library that no old target reached, or plants a bug that shows that an existing check can fail
-a target that is gone is a problem
+a target that is gone is a problem, also one that the settings skip
+other than that, targets that the settings skip count neither for nor against a change
 problems are written for whoever made the change
 ```
 
 ```test
 copy: (a new target like an old one) => no gain   # tests/test_gate.py::test_a_copy_is_nothing_new
 conclude: (gains, problems, nothing) => passes, refused, refused   # tests/test_gate.py::test_conclude
+skip: (a target that reaches nothing, and is skipped) => not measured   # tests/test_gate.py::test_skipped_targets_do_not_count
 ```
 
 ## Implementation

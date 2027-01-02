@@ -39,7 +39,7 @@ class Verdict:
 
 
 def compare_package(config: Config, package: str, old: Path | None, new: Path, seconds: float) -> list[Comparison]:
-    """Every target, [RUNS] times with each harness."""
+    """Every target but those that the settings skip, [RUNS] times with each harness."""
     builds = {"old": {t.key: t for t in discover(package, old)} if old else {},
               "new": {t.key: t for t in discover(package, new)}}
     paths, cores = {"old": old, "new": new}, Cores(config.cores)
@@ -52,12 +52,14 @@ def compare_package(config: Config, package: str, old: Path | None, new: Path, s
         with cores.one() as cpu:
             return measure(config, package, builds[side][key], paths[side], home, cpu, seconds, leave_out)
 
+    # The daemon never runs these, often because they reach nothing, which would be held against any change.
+    measured = [key for key in builds["new"] if key.removeprefix(f"{package}/") not in config.packages[package].skip]
     with ThreadPoolExecutor(cores.count) as pool:
         # Old and new take turns, so that what else the machine does concerns both.
-        running = {(key, side, n): pool.submit(one, side, key, n) for key in builds["new"] for n in range(RUNS)
+        running = {(key, side, n): pool.submit(one, side, key, n) for key in measured for n in range(RUNS)
                    for side in ("old", "new") if key in builds[side]}
         result, reached = [], set()
-        for key in builds["new"]:
+        for key in measured:
             try:
                 sides = {side: [running[key, side, n].result() for n in range(RUNS) if (key, side, n) in running]
                          for side in ("old", "new")}

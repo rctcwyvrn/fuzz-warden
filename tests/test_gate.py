@@ -5,12 +5,14 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from warden.build import nix as running
 from warden.campaign.cores import Cores
 from warden.campaign.short import short
+from warden.config import Package
 from warden.gate import elsewhere
 from warden.gate import gate as gating
 from warden.gate.affected import affected
@@ -105,6 +107,41 @@ def test_probe(tmp_path):
     assert git("show", f"{made}:harnesses/a/x.ml") == "1"
     assert git("ls-tree", "-r", "--name-only", made, "planted/").split() == ["planted/a/1.patch", "planted/a/2.patch"]
     assert git("status", "--porcelain") == "" and git("rev-parse", "HEAD") == commits[1]
+
+
+def test_probe_while_main_is_checked_out(tmp_path):
+    """The agent's branch has other planted files than main, once something was merged."""
+    def git(*args):
+        return subprocess.run(["git", "-C", tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(text):
+        (tmp_path / "planted").mkdir(exist_ok=True)
+        (tmp_path / "planted/README.md").write_text(text)
+        git("add", "-A")
+        git("commit", "-qm", text)
+        return git("rev-parse", "HEAD")
+    git("init", "-q", "-b", "main")
+    commit("main")
+    git("checkout", "-q", "-b", "agent")
+    base, head = commit("merged"), commit("new")
+    git("checkout", "-q", "main")
+    assert git("show", f"{probe(tmp_path, base, head)}:planted/README.md") == "new"
+    assert git("status", "--porcelain") == "" and (tmp_path / "planted/README.md").read_text() == "main"
+
+
+def test_skipped_targets_do_not_count(monkeypatch, tmp_path):
+    there = {"old": ("a", "nothing", "gone"), "new": ("a", "nothing")}
+    monkeypatch.setattr(gating, "discover", lambda _, path: [SimpleNamespace(key=f"toy/f.ml/{name}") for name in there[path.name]])
+    monkeypatch.setattr(gating, "ignored", lambda *_: None)
+    monkeypatch.setattr(gating, "measure", lambda config, package, target, *_: made("" if target.key.endswith("nothing") else "ab"))
+
+    def found(*skip):
+        config = SimpleNamespace(state=tmp_path, cores=(0,), packages={"toy": Package(skip=skip)})
+        return [p for c in gating.compare_package(config, "toy", Path("old"), Path("new"), 1) for p in c.problems]
+    gone, empty = "toy/f.ml/gone: this target is gone", "toy/f.ml/nothing: no input reaches the library"
+    assert found() == [gone, empty]
+    assert found("f.ml/nothing", "f.ml/gone") == [gone]
 
 
 def test_branches():

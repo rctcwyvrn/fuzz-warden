@@ -40,6 +40,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     gate HEAD [--base B]                     # may this change to the harnesses be merged? Merges nothing
     job PACKAGE SUBJECT GOAL EVIDENCE        # add a job for the agent
     jobs [NUMBER]                            # what came of them, and what waits
+    unshelve [NUMBER ...] [--because TEXT]   # list jobs that failed twice, or let the agents try these again
     setup-agents                             # choose a primary and a fallback model for each agent
     agent [--once]                           # work on the jobs, and merge what passes
     summarize [--once]                       # a model writes the status of the campaign, hourly and after each attempt
