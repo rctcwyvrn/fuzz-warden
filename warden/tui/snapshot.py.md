@@ -9,13 +9,14 @@ def read(conn: sqlite3.Connection, config: Config) -> Snapshot
 ```
 
 ```ensures
-targets are those of the latest build of each package
+targets are those of the latest build of each package, and unfit if that has no manifest that can be used
 jobs: what is done now, then what waits in the order in which the agents take it, then the latest first
 groups, findings and events: the latest first
 ```
 
 ```test
 made_up: (a store that is made up) => what is in it   # tests/test_tui.py::test_snapshot
+old_build: (no manifest) => "build it again"    # tests/test_tui.py::test_a_build_without_a_manifest
 ```
 
 ## Implementation

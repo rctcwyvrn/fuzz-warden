@@ -5,6 +5,8 @@ targets that are worth it, checks that each fuzzer really works, and puts crashe
 
 If you let them, agents improve the harnesses in the meantime, and look into what the fuzzers find.
 
+It runs [other fuzzers](INTERFACE.md) too, if their nix packages offer the same.
+
 Early work, for x86_64 Linux with systemd and nix.
 
 ## Fuzzing

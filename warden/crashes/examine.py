@@ -10,6 +10,7 @@ from warden.crashes.error import error_of
 from warden.crashes.reached import reached
 from warden.crashes.shrink import shrink
 from warden.planted.replay import replay
+from warden.target.manifest import manifest
 
 TIMES = 3
 # A replay that takes longer is not worth shrinking.
@@ -26,7 +27,7 @@ class Verdict:
     data: bytes
 
 
-def examine(store_path: Path, fuzzer: str, location: str, sequence: bool, data: bytes,
+def examine(store_path: Path, fuzzer: str, location: str, operations: bool, data: bytes,
             hang: bool) -> Verdict:
     with tempfile.TemporaryDirectory() as work:
         file = Path(work) / "input"
@@ -34,13 +35,14 @@ def examine(store_path: Path, fuzzer: str, location: str, sequence: bool, data: 
         def error(candidate: bytes) -> str | None:
             file.write_bytes(candidate)
             passes, output = replay(store_path, fuzzer, location, file)
-            return None if passes else error_of(output.replace(str(file), "FILE"))
+            return None if passes else error_of(store_path, output.replace(str(file), "FILE"))
 
-        return judge(error, lambda d: reached(store_path, fuzzer, location, d), sequence, data, hang)
+        return judge(error, lambda d: reached(store_path, fuzzer, location, d),
+                     manifest(store_path).separator if operations else None, data, hang)
 
 
 def judge(error: Callable[[bytes], str | None], functions: Callable[[bytes], frozenset[str]],
-          sequence: bool, data: bytes, hang: bool) -> Verdict:
+          separator: bytes | None, data: bytes, hang: bool) -> Verdict:
     began = time.monotonic()
     first = error(data)
     took = time.monotonic() - began
@@ -53,5 +55,5 @@ def judge(error: Callable[[bytes], str | None], functions: Callable[[bytes], fro
     if len(set(errors)) > 1 or first is None:
         seen = sorted({e or "passes" for e in errors})
         return Verdict("unstable", " or ".join(seen), frozenset(), data)
-    smaller, _ = shrink(data, sequence, lambda d: error(d) == first, SHRINK_SECONDS)
+    smaller, _ = shrink(data, separator, lambda d: error(d) == first, SHRINK_SECONDS)
     return Verdict("crash", first, functions(smaller), smaller)

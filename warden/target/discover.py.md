@@ -8,18 +8,14 @@ Lists the targets of a built package, with what a launch has to be checked again
 def discover(package: str, store_path: Path) -> list[Target]
 ```
 
-```requires
-store_path: an output of dune-fuzz's fuzzWorkspace
-```
-
 ```ensures
-one Target per line of `targets`
+one Target for each in the package's manifest, with the package in front of its name
 ```
 
 ```test
-jsonaf: (package) => parse and valid   # tests/test_pure.py::test_discover
+jsonaf: (package) => parse and valid   # tests/test_manifest.py::test_discover
 ```
 
 ## Implementation
 
-The source comes from `share/coverage/source`, which every package has for its coverage reports, so dune-fuzz needs no change. `--takes-sequence` runs in an empty directory, since ppx_expect writes files.
+`key` is what everything that is found hangs on. The fuzzer promises that the name in it stays when the harness is edited.

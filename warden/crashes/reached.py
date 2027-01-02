@@ -5,14 +5,13 @@ import tempfile
 from pathlib import Path
 
 from warden.campaign.sandbox import sandbox
+from warden.target.manifest import manifest
 
 SOURCE = "/share/coverage/source/"
 
 
 def harness_directories(store_path: Path) -> set[str]:
-    """Those that have targets. Tests at the top are the library's own."""
-    places = [line.split(" ", 1)[1] for line in (store_path / "targets").read_text().splitlines()]
-    return {place.partition("/")[0] for place in places if "/" in place}
+    return set(manifest(store_path).harness)
 
 
 def functions_in(lcov: str, leave_out: set[str]) -> frozenset[str]:

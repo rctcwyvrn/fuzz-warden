@@ -5,7 +5,6 @@ name: carry
 A changed harness is another binary, and never resumes the old campaign. Without this, every merged change would throw away days of fuzzing. So the inputs are run with the new fuzzer, and those that it takes to cover the same again are where it starts.
 
 ```py-sig
-def showmap(store_path: Path) -> Path
 def saved(campaign: Path) -> list[Path]
 def smallest(maps: dict[Path, frozenset[str]]) -> list[Path]
 def choose(config, package: str, target: Target, store_path: Path, files: list[Path], into: Path) -> int

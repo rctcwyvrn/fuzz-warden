@@ -19,7 +19,7 @@ from warden.gate.change import Changed, changed, forbidden, problems
 from warden.gate.compare import Comparison, compare
 from warden.gate.elsewhere import anywhere
 from warden.gate.gate import conclude
-from warden.gate.measure import Measurement, branches_in, measure
+from warden.gate.measure import Ignored, Measurement, branches_in, measure
 from warden.gate.probe import probe
 from warden.planted.bug import Bug
 from warden.planted.hunt import Outcome
@@ -112,7 +112,7 @@ def test_branches():
         return f"SF:{name}\nBRDA:3,0,1,{hits}\nBRDA:4,0,2,0\nBRDA:5,0,3,-\nend_of_record\n"
     lcov = (file("/nix/store/x/share/coverage/source/src/a.ml", 2) + file("/nix/store/x/share/coverage/source/sequence/h.ml", 2)
             + file("dependencies/base/src/list.ml", 9) + file("dependencies/angstrom/lib/angstrom.ml", 1))
-    assert branches_in(lcov, {"sequence"}) == {"src/a.ml:3,0,1", "dependencies/angstrom/lib/angstrom.ml:3,0,1"}
+    assert branches_in(lcov, Ignored(frozenset({"sequence"}), frozenset({"base"}))) == {"src/a.ml:3,0,1", "dependencies/angstrom/lib/angstrom.ml:3,0,1"}
 
 
 def made(branches, speed=100.0, errors=()):
@@ -215,6 +215,7 @@ def test_a_copy_is_nothing_new(box, package, monkeypatch):
     old = discover("jsonaf", package)
     copy = dataclasses.replace(old[0], key="jsonaf/copy")
     monkeypatch.setattr(gating, "discover", lambda _, path: old if path == "old" else [*old, copy])
+    monkeypatch.setattr(gating, "ignored", lambda *_: None)
     monkeypatch.setattr(gating, "measure", lambda _, __, target, path, *___: Measurement(
         1, frozenset({"a", "b", "c", "d"} if path == "old" or target is not copy else {"a", "b", "c", "e"}), {}))
     assert {b for c in gating.compare_package(box.config, "jsonaf", "old", "new", 1) for b in c.gained} == {"e"}

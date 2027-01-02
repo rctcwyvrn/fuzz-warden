@@ -1,6 +1,7 @@
 # fuzz-warden
 
-Runs dune-fuzz's fuzzers for weeks, in rotation, on a few cores. A daemon without an LLM, in Python's standard
+Runs fuzzers for weeks, in rotation, on a few cores: those that dune-fuzz builds, and any other nix package that
+offers what `INTERFACE.md` asks for. A daemon without an LLM, in Python's standard
 library and SQLite. x86_64 Linux with systemd and nix.
 
 `README.md` is short, for somebody who sees this for the first time. This file has the rest: how it works, and the
@@ -53,7 +54,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
 
 All inside `nix-shell`. `verify`, `planted`, `gate` and the daemon need the state directory for themselves and refuse to share it.
 
-The tests build dune-fuzz's `jsonaf` from `~/code/dune-fuzz`, or from where `DUNE_FUZZ` says. They need a systemd user
+The tests build dune-fuzz's `jsonaf` from `~/code/dune-fuzz-public`, or from where `DUNE_FUZZ` says. They need a systemd user
 session. Those of the agents also need a clone of a harness repository, which `HARNESSES` names, and are skipped
 without it: look for skipped tests in the summary. All use state directories and unit names of their own, so a daemon
 can go on meanwhile.
@@ -64,7 +65,7 @@ can go on meanwhile.
 and the tests read it. Real settings for such a repository stay out of this one: clover's are in the infra repository.
 Two configurations can run at once if they share no core, state directory or unit prefix.
 
-- `source`: a git repository with a flake, whose packages are fuzzers that dune-fuzz built
+- `source`: a git repository with a flake, whose packages are fuzzers that keep to `INTERFACE.md`
 - `state`: everything that is found or must survive a restart
 - `[variants.*]`: ways to run afl-fuzz, each with a weight in the rotation
 - `[packages.*]`: which packages to fuzz, with exceptions for harnesses whose runs differ for a known reason
@@ -74,7 +75,7 @@ Every key is required and unknown ones are errors, so that a typo cannot become 
 ## How it works
 
 1. `build/` builds a package from a commit, never from the working tree, and registers its targets (`target/`).
-   A target is known by its file and the name of its test, as line numbers change.
+   The package's manifest names them (`target/manifest.py`), by names that stay when the harness is edited.
 2. `rotation/` picks the target and variant for a free core, by recent finds per CPU-hour and by waiting time, and
    gives it a lease of about two hours. No main variant waits longer than `max_gap_hours`.
 3. `campaign/` starts the fuzzer as a systemd user unit on one core. It counts as running only once the launch check
@@ -127,6 +128,10 @@ The harness repository describes the unpatched libraries in `nix/stock.nix`. Nob
 
 ## Easy to break
 
+- **Nothing but `target/manifest.py` and `bin/fuzz` may know a fuzzer's ways.** Names of tests, errors, separators and
+  lists of libraries belong to the fuzzer. Exception: the reporter (`report/`) only knows OCaml.
+- **Names of targets and lines of errors are keys.** If a fuzzer changes them, what was found before is orphaned.
+- **Builds from before the interface do not run.** Build every package again before the daemon gets a new warden.
 - **Stop only what we started**, by the exact name of its unit. Never by the name of a program, never with a pattern.
 - **A fuzzer that runs is not a fuzzer that works.** Whatever can go wrong silently belongs in the launch check, with
   a test that breaks it on purpose.

@@ -11,6 +11,7 @@ def saved(conn: sqlite3.Connection, config: Config) -> list[Saved]
 ```ensures
 nothing that the table crashes has for that target
 each content once per target
+nothing of a build without a manifest, as nobody can read its errors
 crashes come before hangs, and small ones before large ones
 ```
 

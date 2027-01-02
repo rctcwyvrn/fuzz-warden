@@ -1,7 +1,6 @@
 """Takes what a campaign found along to the next build of its harness."""
 
 import os
-import re
 import shutil
 import sqlite3
 import subprocess
@@ -14,17 +13,10 @@ from warden.rotation.candidates import LATEST
 from warden.rotation.lease import INPUTS, directory
 from warden.store.events import record
 from warden.target.discover import Target
+from warden.target.manifest import manifest
 
 MOST = 5000
 SECONDS = 120
-
-
-def showmap(store_path: Path) -> Path:
-    """The one that belongs to the fuzzer, from the path that its wrapper sets."""
-    found = re.search(rb"/nix/store/[\w.+-]*aflplusplus[\w.+-]*/bin", (store_path / "bin/fuzz").read_bytes())
-    if not found:
-        raise RuntimeError(f"{store_path}/bin/fuzz does not say where AFL++ is")
-    return Path(os.fsdecode(found[0])) / "afl-showmap"
 
 
 def saved(campaign: Path) -> list[Path]:
@@ -53,7 +45,7 @@ def choose(config: Config, package: str, target: Target, store_path: Path, files
                 shutil.copyfile(path, copies / f"{number:06}")
             except FileNotFoundError:
                 continue  # afl-fuzz may be at work there.
-        command = [showmap(store_path), "-q", "-i", copies, "-o", maps, "-m", "none", "-t", "2000", "--",
+        command = [manifest(store_path).aflplusplus / "afl-showmap", "-q", "-i", copies, "-o", maps, "-m", "none", "-t", "2000", "--",
                    store_path / "bin" / target.fuzzer, f"--target={target.location}"]
         try:
             subprocess.run(sandbox(command, Path(work)), check=False, cwd=work, capture_output=True, timeout=SECONDS,

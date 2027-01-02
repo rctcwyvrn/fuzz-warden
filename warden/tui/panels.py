@@ -34,8 +34,8 @@ def cores(s: Snapshot, now: float, width: int) -> list[Line]:
 def targets(s: Snapshot, now: float, width: int) -> list[Line]:
     lines = []
     for t in s.targets:
-        mark = ("● ", "good") if t.live else ("✗ ", "bad") if t.quarantined else ("  ", "")
-        notes = ([("skipped ", "dim")] if t.skipped else []) + (
+        mark = ("● ", "good") if t.live else ("✗ ", "bad") if t.quarantined or t.unfit else ("  ", "")
+        notes = ([("skipped ", "dim")] if t.skipped else []) + ([("build it again ", "bad")] if t.unfit else []) + (
             [(f"quarantined: {', '.join(t.quarantined)} ", "bad")] if t.quarantined else []) + (
             [(f"{t.failed} failed ", "warn")] if t.failed else [])
         lines.append(apart((mark, (t.key, "dim" if t.skipped else "")),

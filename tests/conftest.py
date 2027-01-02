@@ -18,7 +18,7 @@ from warden.rotation.lease import LIVE, finish, start, watch
 from warden.store.schema import open_store
 
 ROOT = Path(__file__).parent.parent
-SOURCE = os.environ.get("DUNE_FUZZ", str(Path.home() / "code/dune-fuzz"))
+SOURCE = os.environ.get("DUNE_FUZZ", str(Path.home() / "code/dune-fuzz-public"))
 
 
 @pytest.fixture(scope="session")

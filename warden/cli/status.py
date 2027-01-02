@@ -5,7 +5,7 @@ import time
 from warden.campaign.observe import observe
 from warden.cli.crashes import listing
 from warden.config import Config
-from warden.rotation.candidates import LATEST, quarantined, skipped
+from warden.rotation.candidates import LATEST, abilities, quarantined, skipped
 from warden.rotation.lease import LIVE, directory
 from warden.store.events import recent
 from warden.store.schema import open_store
@@ -34,7 +34,8 @@ def status(config: Config) -> str:
         out = [v for v in config.variants if quarantined(conn, t["id"], v, config.max_failures)]
         lines.append(f"  {t['key']}: {past['n']} leases, {past['f']} failed,"
                      f" {past['s'] / 3600:.1f} CPU-hours" + (f", QUARANTINED {out}" if out else "")
-                     + (", SKIPPED by the settings" if skipped(config, t) else ""))
+                     + (", SKIPPED by the settings" if skipped(config, t) else "")
+                     + (", NOT RUN: its build has no manifest, build it again" if abilities(t) is None else ""))
     built, keys = {t["package"] for t in latest}, {t["key"] for t in latest}
     lines += [f"  {name}/{target}: to be skipped, but THERE IS NO SUCH TARGET" for name, package in config.packages.items()
               for target in package.skip if name in built and f"{name}/{target}" not in keys]

@@ -36,7 +36,11 @@ def seen(active):
 def made_up(tmp_path, monkeypatch):
     config = dataclasses.replace(load(Path(__file__).parent.parent / "warden.toml"), state=tmp_path)
     conn, now = open_store(tmp_path), time.time()
-    conn.execute("insert into builds values (1, 'toy', 'c0ffee', '/nix/store/toy', ?)", (now,))
+    about = tmp_path / "toy/share/fuzz/manifest.json"
+    about.parent.mkdir(parents=True)
+    about.write_text(json.dumps({"interface": 1, "language": "ocaml", "aflplusplus": "/afl", "abilities": [], "harness": [],
+                                 "general": [], "targets": []}))
+    conn.execute("insert into builds values (1, 'toy', 'c0ffee', ?, ?)", (str(tmp_path / "toy"), now))
     conn.executemany("insert into targets values (?, 1, ?, 'f', 'parse.ml:1', 0, 100)", [(1, KEY), (2, "toy/parse.ml/broken")])
     conn.execute("insert into leases (id, target_id, variant, cpu, unit, manager, started_at, state, execs, edges, cpu_seconds)"
                  " values (1, 1, 'plain', 2, 'w-1', 'm', ?, 'running', 9000, 140, 7200)", (now - 600,))
@@ -70,6 +74,14 @@ def test_snapshot(made_up):
     assert {t.key: t.quarantined for t in s.targets} == {KEY: (), "toy/parse.ml/broken": ("plain",)}
     assert [j["subject"] for j in s.jobs] == ["current", "next", "old"]
     assert s.usd == 1.25 and not s.draining
+
+
+def test_a_build_without_a_manifest(made_up):
+    config, conn = made_up
+    assert "build it again" not in "\n".join(picture(read(conn, config)))
+    conn.execute("update builds set store_path = '/nowhere'")
+    s = read(conn, config)
+    assert all(t.unfit for t in s.targets) and "build it again" in "\n".join(picture(s))
 
 
 def test_a_unit_that_has_gone(made_up, monkeypatch):

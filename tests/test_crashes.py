@@ -8,16 +8,18 @@ from pathlib import Path
 import pytest
 
 from warden.cli.crashes import crashes
+from warden.crashes import error as reading
 from warden.crashes import examine as examining
 from warden.crashes.error import error_of
 from warden.crashes.examine import Verdict, judge
 from warden.crashes.group import add, groups
 from warden.crashes.reached import functions_in, reached
 from warden.crashes.saved import Saved, saved
-from warden.crashes.shrink import MARKER, shrink
+from warden.crashes.shrink import shrink
 from warden.rotation.lease import directory
 from warden.store.schema import open_store
 
+MARKER = b"\x5a\xa5"  # of dune-fuzz
 # The second and third are the same.
 INPUTS = [[b"a", b"x"], [b"a", b"y", b"z"], [b"a", b"y", b"z"], [b"b"]]
 
@@ -34,27 +36,36 @@ def report(error):
     ('((Failure int_of_string) ("Raised by x y"))', "Failure: int_of_string"),
     ('("the total depends on the order"\n ("Raised at a"))', "the total depends on the order"),
 ])
-def test_error(error, expected):
-    assert error_of(report(error)) == expected
+def test_error(package, error, expected):
+    assert error_of(package, report(error)) == expected
 
 
-def test_error_without_report():
-    assert error_of("running FILE\nkilled by SIGSEGV") == "killed by SIGSEGV"
-    assert error_of("Fatal error: exception Stack_overflow\nmore 12") == "Fatal error: exception Stack_overflow"
-    assert error_of("") == "nothing was printed"
+def test_error_without_report(package):
+    assert error_of(package, "running FILE\nkilled by SIGSEGV") == "killed by SIGSEGV"
+    assert error_of(package, "Fatal error: exception Stack_overflow\nmore 12") == "Fatal error: exception Stack_overflow"
+    assert error_of(package, "") == "nothing was printed"
+
+
+def test_error_that_cannot_be_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(reading, "sandbox", lambda command, _: command)  # It would not see this program.
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin/fuzz").write_text("#!/bin/sh\necho no such option >&2; exit 2\n")
+    (tmp_path / "bin/fuzz").chmod(0o755)
+    with pytest.raises(RuntimeError, match="no such option"):
+        error_of(tmp_path, "x")
 
 
 def test_shrink():
-    assert shrink(b"xxaxxbxx", False, lambda d: b"a" in d and b"b" in d, 5) == (b"ab", True)
+    assert shrink(b"xxaxxbxx", None, lambda d: b"a" in d and b"b" in d, 5) == (b"ab", True)
     data = MARKER.join([b"head", b"one", b"two", b"three"])
-    assert shrink(data, True, lambda d: b"head" in d and b"two" in d, 5) == (MARKER.join([b"head", b"two"]), True)
-    assert shrink(data, True, lambda d: b"w" in d, 5) == (MARKER.join([b"w"]), True)
-    assert shrink(data, True, lambda d: True, 0) == (data, False)
+    assert shrink(data, MARKER, lambda d: b"head" in d and b"two" in d, 5) == (MARKER.join([b"head", b"two"]), True)
+    assert shrink(data, MARKER, lambda d: b"w" in d, 5) == (MARKER.join([b"w"]), True)
+    assert shrink(data, MARKER, lambda d: True, 0) == (data, False)
 
 
 def test_shrink_keeps_operations():
     data = MARKER.join([b"head", b"xay", b"b"])
-    assert shrink(data, True, lambda d: d.count(MARKER) == 2 and b"a" in d, 5)[0] == MARKER.join([b"", b"a", b""])
+    assert shrink(data, MARKER, lambda d: d.count(MARKER) == 2 and b"a" in d, 5)[0] == MARKER.join([b"", b"a", b""])
 
 
 def crash(functions):
@@ -97,7 +108,7 @@ def test_functions():
 ])
 def test_judge(errors, hang, kind):
     runs = iter(errors)
-    verdict = judge(lambda d: next(runs, "other"), lambda d: frozenset({"f"}), False, b"ab", hang)
+    verdict = judge(lambda d: next(runs, "other"), lambda d: frozenset({"f"}), None, b"ab", hang)
     assert verdict.kind == kind
     assert bool(verdict.functions) == (kind == "crash")
 

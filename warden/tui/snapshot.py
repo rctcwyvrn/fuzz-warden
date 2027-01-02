@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from warden.config import Config
 from warden.crashes.group import groups
-from warden.rotation.candidates import LATEST, quarantined, skipped
+from warden.rotation.candidates import LATEST, abilities, quarantined, skipped
 from warden.tui.cores import Core, cores
 
 EVENTS = 300
@@ -35,6 +35,7 @@ class Target:
     edges: int
     quarantined: tuple[str, ...]  # variants
     skipped: bool
+    unfit: bool  # its build has no manifest that can be used, so it gets no core
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,7 @@ def targets(conn: sqlite3.Connection, config: Config) -> list[Target]:
         p = past.get(t["id"])
         out = tuple(v for v in config.variants if p and quarantined(conn, t["id"], v, config.max_failures))
         result.append(Target(t["key"], p["n"] if p else 0, p["failed"] if p else 0, p["live"] if p else 0,
-                             p["seconds"] / 3600 if p else 0, (p["edges"] if p else 0) or 0, out, skipped(config, t)))
+                             p["seconds"] / 3600 if p else 0, (p["edges"] if p else 0) or 0, out, skipped(config, t), abilities(t) is None))
     return sorted(result, key=lambda t: t.key)
 
 

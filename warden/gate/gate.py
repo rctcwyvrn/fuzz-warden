@@ -13,7 +13,7 @@ from warden.gate.affected import affected, derivations
 from warden.gate.bugs import Judgement, judge
 from warden.gate.compare import Comparison, compare
 from warden.gate.elsewhere import anywhere
-from warden.gate.measure import Measurement, measure
+from warden.gate.measure import Measurement, ignored, measure
 from warden.gate.probe import probe
 from warden.planted.bug import bugs
 from warden.planted.build import build_all
@@ -43,13 +43,14 @@ def compare_package(config: Config, package: str, old: Path | None, new: Path, s
     builds = {"old": {t.key: t for t in discover(package, old)} if old else {},
               "new": {t.key: t for t in discover(package, new)}}
     paths, cores = {"old": old, "new": new}, Cores(config.cores)
+    leave_out = ignored(*filter(None, (old, new)))
     gone = [Comparison([f"{key}: this target is gone"], frozenset(), frozenset())
             for key in builds["old"].keys() - builds["new"].keys()]
 
     def one(side: str, key: str, number: int) -> Measurement:
         home = config.state / "gate" / side / f"{key.replace('/', '_').replace(' ', '_')}-{number}"
         with cores.one() as cpu:
-            return measure(config, package, builds[side][key], paths[side], home, cpu, seconds)
+            return measure(config, package, builds[side][key], paths[side], home, cpu, seconds, leave_out)
 
     with ThreadPoolExecutor(cores.count) as pool:
         # Old and new take turns, so that what else the machine does concerns both.

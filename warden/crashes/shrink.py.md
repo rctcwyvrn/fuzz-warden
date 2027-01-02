@@ -6,12 +6,12 @@ What a failure does not need hides what it does need: before shrinking, nearly e
 
 ```py-sig
 def fewest(items: Sequence, same: Callable[[Sequence], bool]) -> Sequence
-def shrink(data: bytes, sequence: bool, same: Callable[[bytes], bool], seconds: float) -> tuple[bytes, bool]
+def shrink(data: bytes, separator: bytes | None, same: Callable[[bytes], bool], seconds: float) -> tuple[bytes, bool]
 ```
 
 ```requires
 same(data) holds
-sequence: the target takes a list of operations
+separator: what stands between operations, or None if the target takes none
 ```
 
 ```ensures
@@ -23,7 +23,7 @@ it starts no new attempt after the given seconds
 
 ```test
 bytes:     (b"xxaxxbxx", same = has a and b)   => (b"ab", true)
-records:   whole operations go, then bytes within the others; the markers between them stay
+records:   whole operations go, then bytes within the others; the separators between them stay
 no time:   (seconds = 0)                       => (data, false)
 ```
 

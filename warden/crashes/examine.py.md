@@ -5,8 +5,8 @@ name: examine
 Everything about one saved input that its group depends on.
 
 ```py-sig
-def examine(store_path: Path, fuzzer: str, location: str, sequence: bool, data: bytes, hang: bool) -> Verdict
-def judge(error, functions, sequence: bool, data: bytes, hang: bool) -> Verdict
+def examine(store_path: Path, fuzzer: str, location: str, operations: bool, data: bytes, hang: bool) -> Verdict
+def judge(error, functions, separator: bytes | None, data: bytes, hang: bool) -> Verdict
 ```
 
 ```ensures

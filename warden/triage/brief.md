@@ -1,4 +1,4 @@
-A fuzzing harness for an OCaml library has failed. Decide which side is wrong. Most such failures are mistakes of the
+A fuzzing harness for a library has failed. Decide which side is wrong. Most such failures are mistakes of the
 harness, and a claim against a library that turns out wrong costs its maintainers time: be hard to convince.
 
 # What you have
@@ -31,6 +31,6 @@ harness, and a claim against a library that turns out wrong costs its maintainer
   - unclear: you could not decide. Say what is missing.
 - title: one line, which names the function and what is wrong.
 - explanation: the cause, with files and lines, what should have happened, and where that is written.
-- reproduction: the shortest steps, as OCaml that calls the library if you have it, and what comes out.
+- reproduction: the shortest steps, as code that calls the library if you have it, and what comes out.
 - attacker: who could cause this in a real program, and what they would gain; "nobody" if it takes a mistake of the caller.
 - fix: what to change, in the harness or in the library.
