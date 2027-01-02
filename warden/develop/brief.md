@@ -25,6 +25,7 @@ not only what you add, so you answer for the whole change. Keep what was good, a
 4. It notices every planted bug that it noticed before.
 5. Every planted bug that you add is noticed, with the message that its patch names, and the input passes without the bug.
 6. It is good for something: it notices a planted bug that the old harness misses, or reaches more of the library.
+   Files of the harness do not count as the library, wherever a package puts them.
 
 Somebody else then reads the change, looking for checks that were removed or weakened. That is refused even if all
 numbers are good.

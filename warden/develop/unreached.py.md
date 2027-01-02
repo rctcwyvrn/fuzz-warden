@@ -5,13 +5,14 @@ name: unreached
 Shows an agent where its harness does not get to, which is where most ideas for a better one come from.
 
 ```py-sig
-def by_file(lcov: str, leave_out: set[str]) -> dict[str, tuple[int, int, list[int]]]
+def by_file(lcov: str, leave_out: set[str], own: frozenset[str] = frozenset()) -> dict[str, tuple[int, int, list[int]]]
 def summary(files) -> str
 def lines(files, file: str, library: Path) -> str
 ```
 
 ```requires
 leave_out: the directories of the harness
+own: its files elsewhere, from `gate/own.py`
 library: the source that was built
 ```
 

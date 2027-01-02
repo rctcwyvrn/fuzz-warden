@@ -26,6 +26,7 @@ base: the commit that changes count from; the workspace may start with an earlie
 it works on one package, and runs nothing outside the sandbox but git and nix
 names from the agent are looked up in what exists, and never become a path or an argument
 results are of the files as they were at the last build, or there is an error that says to build again
+what counts as reached is what the gate counts, so without the harness's own files
 files that the gate forbids are an error at once
 ```
 

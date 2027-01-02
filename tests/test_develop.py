@@ -98,6 +98,7 @@ def test_unreached(tmp_path):
             "SF:dependencies/base/src/b.ml\nBRDA:1,0,1,0\nend_of_record\n")
     files = by_file(lcov, {"sequence"})
     assert files == {"src/a.ml": (1, 2, [2])}
+    assert by_file(lcov, {"sequence"}, frozenset({"src/a.ml"})) == {}
     assert "1 of     2" in summary(files) and lines(files, "src/a.ml", tmp_path).split() == ["2", "|", "0", "->", "1"]
     with pytest.raises(ValueError):
         lines(files, "../secret", tmp_path)

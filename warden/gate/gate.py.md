@@ -7,7 +7,7 @@ What stands between an agent's change and main, in place of a person's review. I
 ```py-sig
 @dataclass(frozen=True)
 class Verdict: problems: list[str]; better: list[str]; passes: bool
-def compare_package(config, package: str, old: Path | None, new: Path, seconds: float) -> list[Comparison]
+def compare_package(config, package: str, old: Path | None, new: Path, seconds: float, files=frozenset()) -> list[Comparison]
 def conclude(comparisons: list[Comparison], judged: Judgement, same: Callable[[str], bool]) -> Verdict
 def gate(config, base: str, head: str, *, compare_seconds=60, hunt_seconds=300, say=...) -> Verdict
 ```
@@ -20,6 +20,7 @@ base: what main is now, or the verdict says nothing about the merge
 ```ensures
 passes only if there is no problem and the change is good for something
 good for something: it notices a planted bug that no target of the old harness notices, reaches at least FEWEST_BRANCHES of the library that no old target reached, or plants a bug that shows that an existing check can fail
+files of the harness never count as the library, wherever the package puts them, in the old build or the new one
 a target that is gone is a problem, also one that the settings skip
 other than that, targets that the settings skip count neither for nor against a change
 problems are written for whoever made the change
@@ -27,6 +28,7 @@ problems are written for whoever made the change
 
 ```test
 copy: (a new target like an old one) => no gain   # tests/test_gate.py::test_a_copy_is_nothing_new
+stand_in: (only files that are the harness's own) => no gain   # tests/test_gate.py::test_own_files_are_no_gain
 conclude: (gains, problems, nothing) => passes, refused, refused   # tests/test_gate.py::test_conclude
 skip: (a target that reaches nothing, and is skipped) => not measured   # tests/test_gate.py::test_skipped_targets_do_not_count
 ```

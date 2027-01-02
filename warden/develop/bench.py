@@ -17,6 +17,7 @@ from warden.develop.tree import commit
 from warden.develop.workspace import Workspace
 from warden.gate import change
 from warden.gate.measure import branches_in, coverage, ignored
+from warden.gate.own import own
 from warden.planted.bug import bugs
 from warden.planted.build import build_all
 from warden.planted.hunt_all import hunt_all
@@ -69,6 +70,9 @@ class Bench:
         long = directory(self.config, str(self.built), target.key) / "out"
         return long if any(long.glob("*/queue/id:*")) else self._campaign_out(target)
 
+    def _own(self) -> frozenset[str]:
+        return own(self.config.source, self.made, self.built)
+
     def build(self) -> str:
         self.built, made = None, self._commit()
         done = attempt(self.config.source, made, self.package, self.workspace.home / "roots" / self.package)
@@ -83,7 +87,7 @@ class Bench:
             raise ValueError(f"seconds: from 10 to {LONGEST_RUN}")
         stats = short(self.config, self.package, chosen, self.built, home, self.config.cores[0], seconds)
         (home / "commit").write_text(self.made)
-        reached = branches_in(coverage(self.built, chosen, home / "out"), ignored(self.built))
+        reached = branches_in(coverage(self.built, chosen, home / "out"), ignored(self.built, files=self._own()))
         speed = float(stats["execs_done"]) / max(1.0, float(stats["run_time"]))
         said = [f"{stats['execs_done']} runs, {speed:.0f} per second, stability {stats['stability']}",
                 f"{stats['corpus_count']} inputs kept, {len(reached)} branches of the library and its parsers reached"]
@@ -108,7 +112,7 @@ class Bench:
 
     def unreached(self, target: str, file: str) -> str:
         chosen = self._target(target)
-        files = report.by_file(coverage(self.built, chosen, self._longest(chosen)), harness_directories(self.built))
+        files = report.by_file(coverage(self.built, chosen, self._longest(chosen)), harness_directories(self.built), self._own())
         return report.lines(files, file, self.workspace.library) if file else report.summary(files)
 
     def planted(self, bug: str, seconds: int) -> str:

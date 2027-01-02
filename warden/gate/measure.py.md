@@ -7,20 +7,20 @@ Three numbers that can be compared between two versions of a harness: speed, whi
 ```py-sig
 @dataclass(frozen=True)
 class Measurement: speed: float; branches: frozenset[str]; errors: dict[str, Path]
-class Ignored: harness: frozenset[str]; general: frozenset[str]
-def ignored(*store_paths: Path) -> Ignored
+class Ignored: harness: frozenset[str]; general: frozenset[str]; files: frozenset[str] = frozenset()
+def ignored(*store_paths: Path, files: frozenset[str] = frozenset()) -> Ignored
 def branches_in(lcov: str, leave_out: Ignored) -> frozenset[str]
 def coverage(store_path: Path, target: Target, campaign: Path) -> str
 def measure(config, package: str, target: Target, store_path: Path, home: Path, cpu: int, seconds: float, leave_out: Ignored | None = None) -> Measurement
 ```
 
 ```ensures
-no branch of the harness counts, nor of the libraries that the manifest calls general, like base and core
+no branch of the harness counts, also not in single files between those of the library (`own.py`), nor of the libraries that the manifest calls general, like base and core
 raises if the fuzzer did not work to the end: see short
 ```
 
 ```test
-branches: (a library, a harness, base and angstrom) => library and angstrom   # tests/test_gate.py::test_branches
+branches: (a library, a stand-in in it, a harness, base and angstrom) => library and angstrom   # tests/test_gate.py::test_branches
 jsonaf:   (8 s) => branches, no errors                                        # tests/test_gate.py::test_measure
 ```
 

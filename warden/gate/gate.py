@@ -14,6 +14,7 @@ from warden.gate.bugs import Judgement, judge
 from warden.gate.compare import Comparison, compare
 from warden.gate.elsewhere import anywhere
 from warden.gate.measure import Measurement, ignored, measure
+from warden.gate.own import own
 from warden.gate.probe import probe
 from warden.planted.bug import bugs
 from warden.planted.build import build_all
@@ -38,12 +39,13 @@ class Verdict:
         return "\n".join(["passes" if self.passes else "refused", *(lines or ["- it makes nothing better"])])
 
 
-def compare_package(config: Config, package: str, old: Path | None, new: Path, seconds: float) -> list[Comparison]:
-    """Every target but those that the settings skip, [RUNS] times with each harness."""
+def compare_package(config: Config, package: str, old: Path | None, new: Path, seconds: float,
+                    files: frozenset[str] = frozenset()) -> list[Comparison]:
+    """Every target but those that the settings skip, [RUNS] times with each harness. [files] are the harness's own."""
     builds = {"old": {t.key: t for t in discover(package, old)} if old else {},
               "new": {t.key: t for t in discover(package, new)}}
     paths, cores = {"old": old, "new": new}, Cores(config.cores)
-    leave_out = ignored(*filter(None, (old, new)))
+    leave_out = ignored(*filter(None, (old, new)), files=files)
     gone = [Comparison([f"{key}: this target is gone"], frozenset(), frozenset())
             for key in builds["old"].keys() - builds["new"].keys()]
 
@@ -109,7 +111,8 @@ def gate(config: Config, base: str, head: str, *, compare_seconds: float = 60, h
         old = attempt(source, base, package, roots / f"old-{package}") if package in before else None
         if old and old.path is None:
             return Verdict([f"the old {package} does not build:\n{old.log}"])
-        comparisons += compare_package(config, package, old.path if old else None, new.path, compare_seconds)
+        files = own(source, head, new.path) | (own(source, base, old.path) if old else frozenset())
+        comparisons += compare_package(config, package, old.path if old else None, new.path, compare_seconds, files)
         say(f"compared {package}")
         # Hunts take longest, and would only confirm it.
         if any(c.problems for c in comparisons):

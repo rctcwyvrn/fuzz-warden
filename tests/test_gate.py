@@ -133,7 +133,7 @@ def test_probe_while_main_is_checked_out(tmp_path):
 def test_skipped_targets_do_not_count(monkeypatch, tmp_path):
     there = {"old": ("a", "nothing", "gone"), "new": ("a", "nothing")}
     monkeypatch.setattr(gating, "discover", lambda _, path: [SimpleNamespace(key=f"toy/f.ml/{name}") for name in there[path.name]])
-    monkeypatch.setattr(gating, "ignored", lambda *_: None)
+    monkeypatch.setattr(gating, "ignored", lambda *_, **__: None)
     monkeypatch.setattr(gating, "measure", lambda config, package, target, *_: made("" if target.key.endswith("nothing") else "ab"))
 
     def found(*skip):
@@ -148,8 +148,9 @@ def test_branches():
     def file(name, hits):
         return f"SF:{name}\nBRDA:3,0,1,{hits}\nBRDA:4,0,2,0\nBRDA:5,0,3,-\nend_of_record\n"
     lcov = (file("/nix/store/x/share/coverage/source/src/a.ml", 2) + file("/nix/store/x/share/coverage/source/sequence/h.ml", 2)
-            + file("dependencies/base/src/list.ml", 9) + file("dependencies/angstrom/lib/angstrom.ml", 1))
-    assert branches_in(lcov, Ignored(frozenset({"sequence"}), frozenset({"base"}))) == {"src/a.ml:3,0,1", "dependencies/angstrom/lib/angstrom.ml:3,0,1"}
+            + file("/nix/store/x/share/coverage/source/src/stand_in.ml", 2) + file("dependencies/base/src/list.ml", 9) + file("dependencies/angstrom/lib/angstrom.ml", 1))
+    assert branches_in(lcov, Ignored(frozenset({"sequence"}), frozenset({"base"}), frozenset({"src/stand_in.ml"}))) == {
+        "src/a.ml:3,0,1", "dependencies/angstrom/lib/angstrom.ml:3,0,1"}
 
 
 def made(branches, speed=100.0, errors=()):
@@ -252,10 +253,33 @@ def test_a_copy_is_nothing_new(box, package, monkeypatch):
     old = discover("jsonaf", package)
     copy = dataclasses.replace(old[0], key="jsonaf/copy")
     monkeypatch.setattr(gating, "discover", lambda _, path: old if path == "old" else [*old, copy])
-    monkeypatch.setattr(gating, "ignored", lambda *_: None)
+    monkeypatch.setattr(gating, "ignored", lambda *_, **__: None)
     monkeypatch.setattr(gating, "measure", lambda _, __, target, path, *___: Measurement(
         1, frozenset({"a", "b", "c", "d"} if path == "old" or target is not copy else {"a", "b", "c", "e"}), {}))
     assert {b for c in gating.compare_package(box.config, "jsonaf", "old", "new", 1) for b in c.gained} == {"e"}
+
+
+def test_own_files_are_no_gain(monkeypatch, tmp_path):
+    """Those of the old build and of the new one, each found in its own commit."""
+    places = {("base", "old"): {"src/before.ml"}, ("head", "new"): {"src/now.ml"}}
+    monkeypatch.setattr(gating.change, "changed", lambda *_: [Changed("harnesses/toy/a.ml", "M", "100644")])
+    monkeypatch.setattr(gating, "derivations", lambda _, commit: {"toy": commit})
+    monkeypatch.setattr(gating, "bugs", lambda *_: [])
+    monkeypatch.setattr(gating, "attempt", lambda _, commit, *__: SimpleNamespace(path=Path({"base": "old", "head": "new"}[commit])))
+    monkeypatch.setattr(gating, "own", lambda _, commit, path: frozenset(places[commit, str(path)]))
+    monkeypatch.setattr(gating, "discover", lambda *_: [SimpleNamespace(key="toy/t")])
+    monkeypatch.setattr(gating, "ignored", lambda *_, files: Ignored(frozenset(), frozenset(), files))
+
+    def measured(files):
+        def measure(config, package, target, path, home, cpu, seconds, leave_out):
+            lcov = "".join(f"SF:{f}\nBRDA:{n},0,0,1\n" for f in ["src/library.ml", *(files if str(path) == "new" else [])] for n in range(4))
+            return made(branches_in(lcov, leave_out))
+        return measure
+    config = SimpleNamespace(source=None, state=tmp_path, cores=(0,), packages={"toy": Package()})
+    monkeypatch.setattr(gating, "measure", measured(["src/before.ml", "src/now.ml"]))
+    assert "makes nothing better" in str(gating.gate(config, "base", "head"))
+    monkeypatch.setattr(gating, "measure", measured(["src/more.ml"]))
+    assert gating.gate(config, "base", "head").passes
 
 
 def test_anywhere(monkeypatch):
