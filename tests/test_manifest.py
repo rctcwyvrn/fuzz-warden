@@ -9,6 +9,7 @@ import pytest
 from warden.build.register import register
 from warden.cli.status import status
 from warden.gate.measure import ignored
+from warden.planted import replay
 from warden.report.report import can_show
 from warden.rotation.candidates import candidates
 from warden.target.discover import discover
@@ -46,6 +47,15 @@ def test_refused(tmp_path, changes):
 def test_a_change_cannot_count_its_own_code(tmp_path):
     old, new = made(tmp_path / "old"), made(tmp_path / "new", harness=[], general=["x"])
     assert ignored(old, new).harness == {"tests"} and ignored(old, new).general == {"x"}
+
+
+@pytest.mark.parametrize("itself", [True, False])
+def test_who_limits_memory(tmp_path, monkeypatch, itself):
+    """AddressSanitizer cannot start with a limit of address space."""
+    monkeypatch.setattr(replay, "sandbox", lambda *_: ["bash", "-c", "ulimit -v"])
+    package = made(tmp_path / "package", **({"limits_memory": True} if itself else {}))
+    passes, output = replay.replay(package, "p", "a.b", tmp_path / "input")
+    assert passes and output.strip() == ("unlimited" if itself else str(replay.MEMORY >> 10))
 
 
 def variants(box) -> set[str]:

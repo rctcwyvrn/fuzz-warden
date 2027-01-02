@@ -38,6 +38,7 @@ below it by their full path there. Files of dependencies are named `dependencies
 | `harness` | The directories at the top of the source that are the harness. Reaching those counts for nothing |
 | `general` | Dependencies that generators use themselves. Reaching those counts for nothing either |
 | `operations` | For targets that take a list of operations: `separator`, the bytes between two, as hexadecimal digits, and `mutator`, the library that afl-fuzz loads for them, or null. Left out if there are no such targets |
+| `limits_memory` | `true` if running one input ends by itself, as a failure, once it uses about 8 GB. Otherwise fuzz-warden limits its address space, under which AddressSanitizer cannot start. May be left out |
 | `targets` | See below |
 
 Each target has:

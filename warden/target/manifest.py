@@ -30,6 +30,7 @@ class Manifest:
     general: frozenset[str]
     separator: bytes | None  # between operations, and None if no target takes any
     mutator: str | None
+    limits_memory: bool  # replays end themselves if they use too much, and cannot start with a limit of ours
     targets: tuple[Entry, ...]
 
 
@@ -46,6 +47,7 @@ def manifest(store_path: Path) -> Manifest:
     found = Manifest(
         raw["language"], Path(raw["aflplusplus"]), frozenset(raw["abilities"]), frozenset(raw["harness"]), frozenset(raw["general"]),
         bytes.fromhex(operations["separator"]) if operations else None, operations["mutator"] if operations else None,
+        raw.get("limits_memory", False),
         tuple(Entry(**t) for t in raw["targets"]))
     if len({t.name for t in found.targets}) != len(found.targets):
         raise NoManifest(f"{store_path} has two targets with one name")

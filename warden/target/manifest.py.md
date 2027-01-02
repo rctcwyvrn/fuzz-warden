@@ -16,6 +16,7 @@ store_path: a built package, whose files never change
 ```ensures
 names of targets are unique
 separator and mutator are there if any target takes operations
+limits_memory only if the package says so
 NoManifest if there is none, if it is for another version of the interface, or if it contradicts itself
 ```
 
