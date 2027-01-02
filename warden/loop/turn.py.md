@@ -32,4 +32,4 @@ waits: (the reviewer is limited, then answers) => succeeded, and developed once 
 
 The review comes last, as the gate refuses more and costs no session.
 
-Nothing else of the agents' runs while a change waits for its review. An interrupted job starts from nothing, so without the wait the fallback could write the same change again and again while Claude is limited.
+Nothing else of the agents' runs while a change waits for its review. An interrupted job starts from nothing, so without the wait the other model could write the same change again and again while Claude is limited. For the same reason triage, which needs Claude too, is passed over while it rests.

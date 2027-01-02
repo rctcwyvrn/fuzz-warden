@@ -20,6 +20,7 @@ from warden.agent.run import Session, run
 from warden.agent.serve import LONGEST, Tool, serve
 from warden.cli.jobs import in_full, listing
 from warden.config import load
+from warden.store.events import record
 from warden.store.schema import open_store
 from warden.work import facts, jobs
 
@@ -230,7 +231,10 @@ def test_jobs_are_listed(conn):
     first, second = listing(conn, time.time() + 300).splitlines()
     assert "running" in first and "jsonaf: first (2 tried; attempt 2: at work for 5 min)" in first
     assert "waiting" in second and second.endswith("jsonaf: second")
+    conn.execute("insert into sessions (id, attempt_id, role, started_at) values (7, 1, 'developer', 1)")
+    record(conn, "model_ended", session=7, role="developer", by="opencode", outcome="failed", detail="no answer", cost_usd=0.5)
     said = in_full(conn, 1)
+    assert "- developer, opencode: failed, $0.50, no answer" in said
     assert "a goal" in said and "it was too slow" in said and "Attempt 2" in said and said.endswith("at work")
     with pytest.raises(SystemExit, match="no job 9"):
         in_full(conn, 9)

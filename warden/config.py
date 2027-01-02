@@ -23,11 +23,13 @@ class Package:
 
 
 @dataclass(frozen=True)
-class Fallback:
+class OpenCode:
     program: str  # opencode, or a path to it
     base_url: str
     model: str
     api_key_file: Path  # holds the Tinfoil key; kept outside the repository
+    first: bool  # it starts, and Claude takes over; otherwise the other way round
+    usd_a_day: float  # in any 24 hours; then the agents pause
 
 
 @dataclass(frozen=True)
@@ -40,7 +42,7 @@ class Agent:
     limit_pause_minutes: float  # after the account's own limit was hit
     cores: tuple[int, ...]  # besides those of the daemon
     branch: str  # where accepted changes go; brought up to date with main
-    fallback: Fallback | None = None  # Tinfoil through OpenCode, when Claude refuses or is limited
+    opencode: OpenCode | None = None  # another model, which shares the work with Claude; see agent/order.py
 
 
 @dataclass(frozen=True)
@@ -84,10 +86,12 @@ def load(path: Path) -> Config:
     agent = None
     if "agent" in raw:
         settings = raw.pop("agent")
-        fallback = settings.pop("fallback", None)
-        if fallback is not None:
-            fallback = Fallback(**fallback | {"api_key_file": Path(fallback["api_key_file"]).expanduser()})
-        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "fallback": fallback})
+        opencode = settings.pop("opencode", None)
+        if opencode is not None:
+            opencode = OpenCode(**opencode | {"api_key_file": Path(opencode["api_key_file"]).expanduser()})
+            if opencode.usd_a_day <= 0:
+                raise ValueError("usd_a_day of [agent.opencode] has to be more than 0")
+        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "opencode": opencode})
         if not agent.cores or len(set(agent.cores)) != len(agent.cores) or set(agent.cores) & set(raw["cores"]):
             raise ValueError("the agent needs cores of its own, each listed once")
     return Config(**raw, variants=variants, packages=packages, agent=agent)

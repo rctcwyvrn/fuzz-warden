@@ -3,6 +3,7 @@
 import sqlite3
 import time
 
+from warden.agent.budget import COUNTED
 from warden.config import Config
 from warden.rotation.candidates import LATEST, quarantined, skipped
 from warden.work import findings, ideas
@@ -65,7 +66,7 @@ def history(conn: sqlite3.Connection, package: str) -> list[str]:
 
 def digest(conn: sqlite3.Connection, config: Config, now: float | None = None) -> str:
     now = time.time() if now is None else now
-    used = conn.execute("select count(*) n from sessions where role not in ('planner', 'reviewer') and started_at > ?",
+    used = conn.execute(f"select count(*) n from sessions where role not in ('planner', 'reviewer') and {COUNTED} and started_at > ?",
                         (now - DAY,)).fetchone()["n"]
     parts = [f"{len(config.cores)} cores fuzz. {used} of {config.agent.worker_sessions} jobs of the last 24 hours are used."]
     for package in config.packages:

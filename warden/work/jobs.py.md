@@ -7,7 +7,7 @@ The work log's list of jobs. The planner adds them, a worker takes one, and the 
 ```py-sig
 def transaction(conn: sqlite3.Connection)
 def add(conn, kind: str, package: str, subject: str, goal: str, evidence: str) -> int | None
-def begin(conn: sqlite3.Connection) -> tuple[sqlite3.Row, int] | None
+def begin(conn: sqlite3.Connection, without: str = "") -> tuple[sqlite3.Row, int] | None
 def after_failure(conn, job: int) -> str
 def undo(conn, attempt: int, reason: str) -> str
 def end(conn, attempt: int, outcome: str, reason: str, commit: str | None = None) -> str
@@ -35,6 +35,6 @@ recovered: (begin, recover) => waiting                          # tests/test_age
 
 ## Implementation
 
-The oldest job goes first. The planner decides what is worth adding, and it adds few, so there is no priority here.
+The oldest job goes first, apart from a kind that cannot run now. The planner decides what is worth adding, and it adds few, so there is no priority here.
 
 A shelved subject stays shelved. The planner can come back to the problem with another subject, which means with another approach.

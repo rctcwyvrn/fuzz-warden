@@ -13,8 +13,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from warden.agent.command import command
-from warden.agent.fallback import run as run_fallback
-from warden.agent.fallback import should_fallback
+from warden.agent.opencode_run import run as run_opencode
+from warden.agent.order import left, order, takes_over
 from warden.agent.outcome import Outcome, outcome
 from warden.config import Config
 from warden.store.events import record
@@ -55,13 +55,14 @@ def _claude(config: Config, session: Session, log: Path, minutes: float, program
             environment = {k: os.environ[k] for k in KEPT if k in os.environ}
             # Builds and fuzzing take minutes, and the session's own limit still holds.
             environment["MCP_TOOL_TIMEOUT"] = str(int(minutes * 60_000))
-            with log.open("w") as out:
+            before = log.stat().st_size if log.exists() else 0  # what the other model said
+            with log.open("a") as out:
                 process = subprocess.Popen(args, cwd=session.directory, env=environment, stdin=subprocess.PIPE,
                                            stdout=out, stderr=subprocess.STDOUT, text=True, start_new_session=True,
                                            preexec_fn=die_with_parent)  # noqa: PLW1509  One thread.
                 try:
                     process.communicate(session.task, timeout=minutes * 60)
-                    result = outcome(log.read_text(errors="replace"), process.returncode)
+                    result = outcome(log.read_bytes()[before:].decode(errors="replace"), process.returncode)
                 except subprocess.TimeoutExpired:
                     result = Outcome("failed", None, f"not done after {minutes:g} minutes")
                 finally:
@@ -75,9 +76,36 @@ def _claude(config: Config, session: Session, log: Path, minutes: float, program
     return result
 
 
+def _in_turn(conn: sqlite3.Connection, config: Config, session: Session, attempt: int | None, number: int, log: Path,
+             program: str) -> Outcome:
+    """Lets one model try, and then perhaps the other. Returns what came of it, with the cost of both."""
+    minutes, tried = config.agent.session_minutes, []
+    for by in order(conn, config.agent, session.role, attempt, time.time()):
+        if tried and session.reset:
+            # The next model is not told what this one did, and would take its half of a change for the harness.
+            session.reset()
+        record(conn, "model_started", session=number, role=session.role, by=by)
+        if by == "claude":
+            result = _claude(config, session, log, minutes, program)
+        else:
+            most = min(config.agent.session_usd, left(conn, config.agent, time.time()))
+            limited = replace(config, agent=replace(config.agent, session_usd=most))
+            result = run_opencode(limited, session, log, minutes)
+        record(conn, "model_ended", session=number, role=session.role, by=by, outcome=result.kind,
+               detail=result.detail[:500], cost_usd=result.cost_usd)
+        tried.append((by, result))
+        if not takes_over(by, session.role, result):
+            break
+    cost = sum(r.cost_usd for _, r in tried)
+    if result.kind == "answered" or len(tried) == 1:
+        return replace(result, cost_usd=cost)
+    # A limit is not the job's fault, whoever else has failed.
+    kind = "limited" if any(r.kind == "limited" for _, r in tried) else "failed"
+    return Outcome(kind, None, "; ".join(f"{by}: {r.detail}" for by, r in tried), cost)
+
+
 def run(conn: sqlite3.Connection, config: Config, session: Session, attempt: int | None = None,
         program: str = "claude") -> Outcome:
-    minutes = config.agent.session_minutes
     number = conn.execute("insert into sessions (attempt_id, role, started_at) values (?, ?, ?)",
                           (attempt, session.role, time.time())).lastrowid
     record(conn, "session_started", session=number, role=session.role, attempt=attempt)
@@ -86,22 +114,7 @@ def run(conn: sqlite3.Connection, config: Config, session: Session, attempt: int
     log = logs / f"{number}-{session.role}.jsonl"
     result = Outcome("failed", None, "warden stopped it")
     try:
-        result = _claude(config, session, log, minutes, program)
-        if config.agent.fallback and should_fallback(session.role, result):
-            reason = "limit" if result.kind == "limited" else "failed"
-            record(conn, "fallback_started", session=number, role=session.role, reason=reason, detail=result.detail[:500])
-            if session.reset:
-                # The next model is not told what this one did, and would take its half of a change for the harness.
-                session.reset()
-            tried = run_fallback(config, session, log, minutes)
-            cost = result.cost_usd + tried.cost_usd
-            if tried.kind == "answered":
-                result = replace(tried, cost_usd=cost)
-            elif result.kind == "limited":
-                result = Outcome("limited", None, f"{result.detail}; fallback: {tried.detail}", cost)
-            else:
-                result = Outcome(tried.kind, None, f"fallback: {tried.detail}; claude: {result.detail}", cost)
-            record(conn, "fallback_ended", session=number, role=session.role, outcome=result.kind, detail=result.detail[:500])
+        result = _in_turn(conn, config, session, attempt, number, log, program)
     except OSError as error:
         result = Outcome("failed", None, str(error))
     finally:

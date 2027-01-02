@@ -32,7 +32,8 @@ They plan jobs, change harnesses, judge crashes, and write up bugs of the librar
 
 - Start from a copy of `example.toml`, for a repository of your own harnesses. Keep the copy out of this one.
 - They need [Claude Code](https://claude.com/claude-code), logged in, and use up its limits. The settings say how many
-  sessions a day they may start. Another model can step in through OpenCode when Claude is limited.
+  sessions a day they may start. Another model can do most of the work through OpenCode, and leave Claude the
+  reviews and the crashes.
 - They see the harnesses, the libraries and the crashes, so the company behind the model does too.
 - They have no shell. A change has to pass measurements that no model has a say in, and then a review in a
   session of its own.

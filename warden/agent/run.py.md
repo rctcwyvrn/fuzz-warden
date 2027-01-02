@@ -23,8 +23,10 @@ when it returns, no process of the session's group is left
 if warden dies, the session's main process dies too
 every session has a row, which says how it ended, and a log in state/sessions
 the session's environment has nothing but what KEPT lists and the time limit for tools
-a limited outcome of any role but the reviewer, or a failed explorer, is retried once through fallback when config.agent.fallback is set
-the fallback starts from what `reset` leaves, and not from what Claude did
+each model that `order` names tries at most once, the next one only if `takes_over` says so
+the second model starts from what `reset` leaves, and not from what the first did
+limited if Claude was limited and nobody answered, whatever else failed
+the events model_started and model_ended say who worked, how it ended and what it cost
 one row and one daily-budget slot for the logical session; its cost is the sum of both providers
 ```
 
@@ -32,13 +34,14 @@ one row and one daily-budget slot for the logical session; its cost is the sum o
 answered: (a program that prints a result) => answered, row and log   # tests/test_agent.py::test_run
 too_long: (a program that sleeps, and its child) => failed, both gone  # tests/test_agent.py::test_run_ends_what_takes_too_long
 orphan: (warden is killed) => the session is gone   # tests/test_agent.py::test_session_dies_with_warden
-fallback: (limited claude, fake opencode) => answered, one row, both costs  # tests/test_fallback.py::test_run_falls_back
+opencode: (limited claude, fake opencode) => answered, one row, both costs  # tests/test_opencode.py::test_opencode_takes_over
+claude: (opencode without an answer, claude) => claude's answer, both costs  # tests/test_opencode.py::test_claude_takes_over
 ```
 
 ## Implementation
 
-The environment is a list of what is kept, because things like `SSH_AUTH_SOCK` must not get through. HOME has to, as the login is there; the file tools do not reach it. The fallback builds its own environment in `fallback.py`, adding its private HOME/XDG and the Tinfoil key, and logs to the same file after the Claude output.
+The environment is a list of what is kept, because things like `SSH_AUTH_SOCK` must not get through. HOME has to, as the login is there; the file tools do not reach it. `opencode_run.py` builds an environment of its own, with a private HOME/XDG and the Tinfoil key. Both models write to the same log, one after the other, and Claude's outcome is read from its own part only.
 
-The server of the tools is a child of Claude Code and ends when its input closes. Whatever a tool starts must end with the server. The fallback keeps its server outside the sandbox and bridges it with `relay.py`.
+The server of the tools is a child of Claude Code and ends when its input closes. Whatever a tool starts must end with the server. OpenCode's server stays outside the sandbox, bridged by `relay.py`.
 
-An exception in warden itself also ends the session, and its row then says failed. When a fallback after a Claude limit also fails, the outcome stays limited so the account's pause still applies.
+An exception in warden itself also ends the session, and its row then says failed. Each model gets the whole time of a session, so two can take twice as long.

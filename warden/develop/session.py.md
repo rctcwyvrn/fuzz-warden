@@ -21,12 +21,12 @@ base: a commit of config.source that has the package
 when it returns, no fuzzer of the session runs
 no workspace if the harness does not build
 [saved] can be replayed by name
-a fallback session gets a new workspace, and no fuzzer of the first one runs
+the second model of a session gets a new workspace, and no fuzzer of the first one runs
 ```
 
 ```test
 develop: (a program that edits a file) => its files are in the workspace   # tests/test_develop.py::test_develop
-reset: (Claude edits a file and is limited) => the fallback sees the file as it was   # tests/test_develop.py::test_fallback_starts_anew
+reset: (Claude edits a file and is limited) => the next model sees the file as it was   # tests/test_develop.py::test_next_model_starts_anew
 ```
 
 ## Implementation

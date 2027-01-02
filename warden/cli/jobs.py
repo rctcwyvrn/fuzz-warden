@@ -1,5 +1,6 @@
 """The agents' jobs: what each has come to, or one in full."""
 
+import json
 import sqlite3
 import time
 
@@ -30,5 +31,9 @@ def in_full(conn: sqlite3.Connection, number: int) -> str:
              f"Why: {job['evidence']}"]
     for a in conn.execute("select * from attempts where job_id = ? order by id", (number,)):
         ended = f" to {clock(a['ended_at'])}, {a['outcome']}" if a["ended_at"] else ", at work"
-        parts.append(f"# Attempt {a['id']}, {clock(a['started_at'])}{ended}" + (f"\n\n{a['reason']}" if a["reason"] else ""))
+        ran = conn.execute("select payload from events where kind = 'model_ended' and json_extract(payload, '$.session') in"
+                           " (select id from sessions where attempt_id = ?) order by id", (a["id"],)).fetchall()
+        models = "".join(f"\n- {m['role']}, {m['by']}: {m['outcome']}, ${m['cost_usd']:.2f}" + (f", {m['detail']}" if m["detail"] else "")
+                         for m in (json.loads(r["payload"]) for r in ran))
+        parts.append(f"# Attempt {a['id']}, {clock(a['started_at'])}{ended}{models}" + (f"\n\n{a['reason']}" if a["reason"] else ""))
     return "\n\n".join(parts)

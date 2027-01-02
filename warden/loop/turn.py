@@ -4,6 +4,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+from warden.agent.budget import claude_rests
 from warden.config import Config
 from warden.develop.develop import develop
 from warden.explore.explore import explore
@@ -63,7 +64,8 @@ def harness(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlit
 
 def turn(conn: sqlite3.Connection, config: Config, settings: Path, program: str = "claude") -> str | None:
     """What came of it. None if no job waits."""
-    started = jobs.begin(conn)
+    # Triage needs Claude. While it rests, other jobs go first.
+    started = jobs.begin(conn, "triage" if claude_rests(conn, config.agent, time.time()) else "")
     if started is None:
         return None
     job, attempt = started

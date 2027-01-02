@@ -23,7 +23,7 @@ a report is kept only if its program fails with the unpatched library, or if it 
 fix.patch is there only if it holds
 what was measured is written by us, above what the model wrote
 nothing leaves the machine
-a fallback session gets an empty desk, and has to call `source` itself
+the second model of a session gets an empty desk, and has to call `source` itself
 ```
 
 ```test

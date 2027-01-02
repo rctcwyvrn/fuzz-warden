@@ -24,7 +24,7 @@ when either side closes, the other closes and the server is waited for or killed
 ```
 
 ```test
-relay: (echo server) => the client reads back what it sent   # tests/test_fallback.py::test_relay
+relay: (echo server) => the client reads back what it sent   # tests/test_opencode.py::test_relay
 ```
 
 ## Implementation

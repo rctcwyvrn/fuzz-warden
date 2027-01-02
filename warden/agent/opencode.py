@@ -1,21 +1,21 @@
-"""The OpenCode configuration and command line of a fallback session."""
+"""The OpenCode configuration and command line of a session."""
 
 import json
 import secrets
 import sys
 
 from warden.agent.relay import CLIENT
-from warden.config import Fallback
+from warden.config import OpenCode
 
 PRICES = {"deepseek-v4-1-flash": {"input": 0.6, "output": 1.45, "cache": {"read": 0.01, "write": 0}}}
 
 
-def document(session, fallback: Fallback, minutes: float) -> tuple[dict, str, str, str]:
+def document(session, settings: OpenCode, minutes: float) -> tuple[dict, str, str, str]:
     """The managed config, the provider, the agent and the MCP server name, all for this session only."""
     token = secrets.token_hex(4)
     provider, agent = f"tinfoil{token}", f"warden{token}"
     server = f"warden{token}"
-    model = f"{provider}/{fallback.model}"
+    model = f"{provider}/{settings.model}"
     tools = [f"{server}_{name}" for name in session.tools]
     also = [str(path.resolve()) for path in session.also]
 
@@ -56,9 +56,9 @@ def document(session, fallback: Fallback, minutes: float) -> tuple[dict, str, st
         for tool in tools:
             policies.append({"action": "tool.use", "resource": f"{tool}:*", "effect": "allow"})
 
-    model_settings = {"name": fallback.model, "capabilities": {"tools": True}}
-    if fallback.model in PRICES:
-        model_settings["cost"] = PRICES[fallback.model]
+    if settings.model not in PRICES:
+        raise ValueError(f"no price of {settings.model} is known, so no limit on its cost would hold")
+    model_settings = {"name": settings.model, "capabilities": {"tools": True}, "cost": PRICES[settings.model]}
     answer = ("\n\n# Answer format\n\nWhen you are done, reply with one JSON object and nothing else.\n"
               "It must fit this JSON schema:\n\n" + json.dumps(session.schema))
     config = {
@@ -73,13 +73,13 @@ def document(session, fallback: Fallback, minutes: float) -> tuple[dict, str, st
             "name": "Tinfoil",
             "package": "@opencode/ai/providers/openai-compatible",
             "env": ["TINFOIL_API_KEY"],
-            "settings": {"baseURL": fallback.base_url},
-            "models": {fallback.model: model_settings},
+            "settings": {"baseURL": settings.base_url},
+            "models": {settings.model: model_settings},
         }},
         "policies": policies,
         "agents": {agent: {
             "mode": "primary",
-            "description": "warden fallback",
+            "description": "warden",
             "model": model,
             "system": session.system + answer,
             "permissions": permissions,
@@ -95,6 +95,6 @@ def document(session, fallback: Fallback, minutes: float) -> tuple[dict, str, st
     return config, provider, agent, server
 
 
-def arguments(program: str, fallback: Fallback, provider: str, agent: str) -> list[str]:
+def arguments(program: str, settings: OpenCode, provider: str, agent: str) -> list[str]:
     return [program, "run", "--standalone", "--format", "json", "--archived",
-            "--model", f"{provider}/{fallback.model}", "--agent", agent]
+            "--model", f"{provider}/{settings.model}", "--agent", agent]

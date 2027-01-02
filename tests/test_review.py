@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -94,7 +95,7 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "merge", lambda *_: merged.append(1) or 1)
     merged, slept = [], []
     # Not time.sleep itself, which subprocess uses too.
-    monkeypatch.setattr(agent, "time", SimpleNamespace(sleep=slept.append))
+    monkeypatch.setattr(agent, "time", SimpleNamespace(sleep=slept.append, time=time.time))
     def turn(verdict, **more):
         monkeypatch.setattr(agent, "gate", lambda *_, **__: verdict)
         jobs.add(conn, "harness", "jsonaf", f"{verdict}{more}", "g", "e")
@@ -129,7 +130,7 @@ def test_waits_for_the_reviewer(change, tmp_path, monkeypatch):
         if len(slept) == 2:
             says(tmp_path, structured_output={"objections": []})
 
-    monkeypatch.setattr(agent, "time", SimpleNamespace(sleep=sleep))
+    monkeypatch.setattr(agent, "time", SimpleNamespace(sleep=sleep, time=time.time))
     jobs.add(conn, "harness", "jsonaf", "s", "g", "e")
     came = agent.turn(conn, config, tmp_path, program=says(tmp_path, is_error=True, api_error_status=429))
     assert came.startswith("succeeded") and made == [1]

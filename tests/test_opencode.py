@@ -1,4 +1,4 @@
-"""The Tinfoil fallback: config, schema, sandbox, relay and a session with stand-ins."""
+"""Sessions on Tinfoil through OpenCode: config, schema, sandbox, relay and a session with stand-ins."""
 
 import dataclasses
 import json
@@ -12,11 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from warden.agent import fallback, opencode, relay, sandbox, schema
+from warden.agent import opencode, opencode_run, relay, sandbox, schema
+from warden.agent.budget import claude_rests, wait
+from warden.agent.order import left, order, takes_over
 from warden.agent.outcome import Outcome
 from warden.agent.run import Session, run
-from warden.config import Fallback, load
+from warden.config import OpenCode, load
+from warden.store.events import record
 from warden.store.schema import open_store
+from warden.work import jobs
 
 CONFIG = load(Path(__file__).parent.parent / "example.toml")
 
@@ -38,26 +42,77 @@ def test_answer():
             schema.answer(shape, bad)
 
 
-def test_should_fallback():
+def test_takes_over():
     failed, limited, answered = (Outcome(k, None, "") for k in ("failed", "limited", "answered"))
-    assert fallback.should_fallback("explorer", failed)
-    assert all(fallback.should_fallback(role, limited) for role in ("planner", "developer", "triage", "reporter"))
-    # The model that wrote a change must not be the one that approves it.
-    assert not any(fallback.should_fallback("reviewer", o) for o in (failed, limited, answered))
-    assert not fallback.should_fallback("developer", failed)
-    assert not fallback.should_fallback("explorer", answered)
-    assert not fallback.should_fallback("planner", answered)
+    for role in ("planner", "developer", "explorer", "reporter"):
+        assert takes_over("opencode", role, failed) and takes_over("claude", role, limited)
+        assert not takes_over("opencode", role, answered) and not takes_over("claude", role, answered)
+    assert takes_over("claude", "explorer", failed) and not takes_over("claude", "developer", failed)
 
 
-def test_fallback_config(tmp_path):
+def settings(tmp_path, program="opencode", first=False, usd=100.0):
+    return OpenCode(str(program), "http://x/v1", "deepseek-v4-1-flash", tmp_path / "key", first, usd)
+
+
+def spend(conn, usd, by="opencode"):
+    record(conn, "model_ended", session=1, by=by, cost_usd=usd)
+
+
+def test_order(tmp_path):
+    conn, now = open_store(tmp_path), time.time() + 1
+    alone = dataclasses.replace(CONFIG.agent, opencode=None)
+    second, first = (dataclasses.replace(alone, opencode=settings(tmp_path, first=f, usd=5.0)) for f in (False, True))
+    jobs.add(conn, "harness", "jsonaf", "s", "g", "e")
+    _, attempt = jobs.begin(conn)
+    assert order(conn, alone, "developer", attempt, now) == ("claude",)
+    assert order(conn, second, "developer", attempt, now) == ("claude", "opencode")
+    for role in ("planner", "developer", "explorer", "reporter"):
+        assert order(conn, first, role, attempt, now) == ("opencode", "claude")
+    assert order(conn, first, "planner", None, now) == ("opencode", "claude")
+    for role in ("reviewer", "triage"):
+        assert order(conn, first, role, attempt, now) == order(conn, second, role, attempt, now) == ("claude",)
+    jobs.end(conn, attempt, "interrupted", "stopped")
+    _, attempt = jobs.begin(conn)
+    assert order(conn, first, "developer", attempt, now) == ("opencode", "claude")
+    jobs.end(conn, attempt, "failed", "refused")
+    _, attempt = jobs.begin(conn)
+    assert order(conn, first, "developer", attempt, now) == ("claude", "opencode")
+    spend(conn, 3.0)
+    spend(conn, 50.0, by="claude")
+    assert left(conn, first, now) == pytest.approx(2)
+    assert wait(conn, first, "developer", now) == 0
+    spend(conn, 2.5)
+    assert order(conn, first, "planner", None, now) == ("claude",)
+    # Until the first of the two is a day old, as 2.5 are less than 5.
+    assert wait(conn, first, "planner", now) == pytest.approx(24 * 3600, abs=5)
+    assert wait(conn, second, "developer", now) == 0
+
+
+def test_claude_rests(tmp_path):
+    """Triage has to wait for Claude, and nothing else has to."""
+    conn, now = open_store(tmp_path), time.time()
+    alone = dataclasses.replace(CONFIG.agent, opencode=None, worker_sessions=2)
+    both = dataclasses.replace(alone, opencode=settings(tmp_path, first=True))
+    for ago in (300, 200, 100):
+        conn.execute("insert into sessions (role, started_at, ended_at, outcome) values ('triage', ?, ?, 'limited')",
+                     (now - ago, now - ago + 1))
+    assert claude_rests(conn, both, now) and not claude_rests(conn, both, now + 3600) and not claude_rests(conn, alone, now)
+    assert wait(conn, both, "worker", now) == 0 and wait(conn, alone, "worker", now) > 0
+    for kind in ("triage", "harness"):
+        jobs.add(conn, kind, "jsonaf", kind, "g", "e")
+    assert jobs.begin(conn, "triage")[0]["kind"] == "harness" and jobs.begin(conn, "triage") is None
+    assert jobs.begin(conn)[0]["kind"] == "triage"
+
+
+def test_settings(tmp_path):
     text = (Path(__file__).parent.parent / "example.toml").read_text()
-    (tmp_path / "w.toml").write_text(text + '\n[agent.fallback]\nprogram = "opencode"\n'
+    (tmp_path / "w.toml").write_text(text + '\n[agent.opencode]\nprogram = "opencode"\n'
                                         'base_url = "http://x/v1"\nmodel = "deepseek-v4-1-flash"\n'
-                                        'api_key_file = "~/k"\n')
-    got = load(tmp_path / "w.toml").agent.fallback
-    assert got == Fallback("opencode", "http://x/v1", "deepseek-v4-1-flash", Path("~/k").expanduser())
-    (tmp_path / "w.toml").write_text(text + '\n[agent.fallback]\nprogram = "opencode"\nbase_url = "x"\n'
-                                        'model = "m"\napi_key_file = "k"\nextra = 1\n')
+                                        'api_key_file = "~/k"\nfirst = true\nusd_a_day = 5\n')
+    got = load(tmp_path / "w.toml").agent.opencode
+    assert got == OpenCode("opencode", "http://x/v1", "deepseek-v4-1-flash", Path("~/k").expanduser(), True, 5)
+    (tmp_path / "w.toml").write_text(text + '\n[agent.opencode]\nprogram = "opencode"\nbase_url = "x"\n'
+                                        'model = "m"\napi_key_file = "k"\nfirst = true\nusd_a_day = 5\nextra = 1\n')
     with pytest.raises(TypeError):
         load(tmp_path / "w.toml")
 
@@ -68,10 +123,10 @@ def session(tmp_path, writes=True, tools=("build",), server=(), also=()):
 
 
 def test_document(tmp_path):
-    fallback_settings = Fallback("opencode", "http://x/v1", "deepseek-v4-1-flash", tmp_path / "key")
+    chosen = settings(tmp_path)
     (tmp_path / "lib").mkdir()
     doc, provider, agent, server = opencode.document(
-        session(tmp_path, writes=False, also=(tmp_path / "lib",)), fallback_settings, 10)
+        session(tmp_path, writes=False, also=(tmp_path / "lib",)), chosen, 10)
     assert doc["model"] == f"{provider}/deepseek-v4-1-flash" and doc["default_agent"] == agent
     assert doc["providers"][provider]["settings"]["baseURL"] == "http://x/v1"
     assert {"action": "provider.use", "resource": provider, "effect": "allow"} in doc["policies"]
@@ -87,7 +142,7 @@ def test_document(tmp_path):
     assert "mcp" not in doc and "key" not in json.dumps(doc)
 
     doc, provider, agent, server = opencode.document(
-        session(tmp_path, writes=True, server=("python3", "-c", "x")), fallback_settings, 10)
+        session(tmp_path, writes=True, server=("python3", "-c", "x")), chosen, 10)
     assert any(r["action"] == "edit" for r in doc["agents"][agent]["permissions"])
     mcp = doc["mcp"]["servers"][server]
     assert mcp["codemode"] is False and any(part.startswith("warden") for part in mcp["command"])
@@ -137,7 +192,7 @@ def test_relay_is_ours(monkeypatch):
         assert not relay.ours(here)
 
 
-def test_fallback_run(tmp_path):
+def test_run(tmp_path):
     program = executable(tmp_path / "opencode", """#!/bin/sh
 cat > task
 env > environment
@@ -147,11 +202,11 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"text","part":{"text":"
 """)
     key = tmp_path / "key"
     key.write_text("tf_key\n")
-    fallback_settings = Fallback(str(program), "http://x/v1", "deepseek-v4-1-flash", key)
+    chosen = settings(tmp_path, program)
     config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, fallback=fallback_settings, session_usd=10))
+                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_usd=10))
     log = tmp_path / "session.jsonl"
-    got = fallback.run(config, session(tmp_path), log, 1.0)
+    got = opencode_run.run(config, session(tmp_path), log, 1.0)
     assert got.kind == "answered" and got.answer == {"ok": True} and got.cost_usd == pytest.approx(0.25)
     assert (tmp_path / "task").read_text() == "the task"
     env = (tmp_path / "environment").read_text()
@@ -162,7 +217,7 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"text","part":{"text":"
     assert "ok" in log.read_text()
 
 
-def test_fallback_relay(tmp_path):
+def test_run_with_relay(tmp_path):
     server = (sys.executable, "-P", "-c",
               "import sys\nfor line in sys.stdin:\n print(line, end='', flush=True)")
     program = executable(tmp_path / "opencode", """#!/usr/bin/env python3
@@ -182,15 +237,15 @@ print(json.dumps({"type": "step_finish", "part": {"cost": 0.1}}))
 """)
     key = tmp_path / "key"
     key.write_text("tf_key")
-    fallback_settings = Fallback(str(program), "http://x/v1", "deepseek-v4-1-flash", key)
+    chosen = settings(tmp_path, program)
     config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, fallback=fallback_settings, session_usd=10))
-    got = fallback.run(config, session(tmp_path, server=server), tmp_path / "session.jsonl", 1.0)
+                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_usd=10))
+    got = opencode_run.run(config, session(tmp_path, server=server), tmp_path / "session.jsonl", 1.0)
     assert got.kind == "answered" and got.answer == {"ok": True}, (got, (tmp_path / "session.jsonl").read_text())
     assert json.loads((tmp_path / "received").read_text())["id"] == 1
 
 
-def test_run_falls_back(tmp_path):
+def test_opencode_takes_over(tmp_path):
     claude = executable(tmp_path / "claude", '#!/bin/sh\ncat > /dev/null\n'
                                                'echo \'{"type":"result","is_error":true,"api_error_status":429,"total_cost_usd":0.5}\'\n')
     opencode_standin = executable(tmp_path / "opencode", """#!/bin/sh
@@ -200,9 +255,9 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"text","part":{"text":"
 """)
     key = tmp_path / "key"
     key.write_text("tf_key")
-    fallback_settings = Fallback(str(opencode_standin), "http://x/v1", "deepseek-v4-1-flash", key)
+    chosen = settings(tmp_path, opencode_standin)
     config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, fallback=fallback_settings, session_minutes=1))
+                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_minutes=1))
     conn = open_store(tmp_path)
     (tmp_path / "half").write_text("a half-made change")
     fresh = dataclasses.replace(session(tmp_path), reset=(tmp_path / "half").unlink)
@@ -212,27 +267,57 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"text","part":{"text":"
     rows = conn.execute("select * from sessions").fetchall()
     assert len(rows) == 1 and rows[0]["outcome"] == "answered"
     kinds = [r["kind"] for r in conn.execute("select kind from events order by id")]
-    assert kinds.count("fallback_started") == 1 and kinds.count("fallback_ended") == 1
+    assert kinds.count("model_started") == kinds.count("model_ended") == 2
     assert "api_error_status" in (tmp_path / "sessions/1-developer.jsonl").read_text()
 
 
-def test_fallback_cost_cap(tmp_path):
+def test_cost_cap(tmp_path):
     program = executable(tmp_path / "opencode", """#!/bin/sh
 cat > /dev/null
 printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"step_finish","part":{"cost":2.5}}'
 """)
     key = tmp_path / "key"
     key.write_text("tf_key")
-    fallback_settings = Fallback(str(program), "http://x/v1", "deepseek-v4-1-flash", key)
+    chosen = settings(tmp_path, program)
     config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, fallback=fallback_settings, session_usd=1))
-    got = fallback.run(config, session(tmp_path), tmp_path / "session.jsonl", 1.0)
+                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_usd=1))
+    got = opencode_run.run(config, session(tmp_path), tmp_path / "session.jsonl", 1.0)
     assert got.kind == "failed" and "exceeds" in got.detail and got.cost_usd == pytest.approx(2.5)
 
 
-def test_fallback_missing_key(tmp_path):
-    fallback_settings = Fallback("opencode", "http://x/v1", "deepseek-v4-1-flash", tmp_path / "missing")
+def test_missing_key(tmp_path):
+    chosen = dataclasses.replace(settings(tmp_path), api_key_file=tmp_path / "missing")
     config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, fallback=fallback_settings))
-    got = fallback.run(config, session(tmp_path), tmp_path / "session.jsonl", 1.0)
+                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen))
+    got = opencode_run.run(config, session(tmp_path), tmp_path / "session.jsonl", 1.0)
     assert got.kind == "failed" and "missing" in got.detail
+
+
+def test_claude_takes_over(tmp_path):
+    """Whatever keeps OpenCode from an answer. Claude's own answer is read, and not what OpenCode has printed."""
+    log = '{"type":"result","is_error":false,"structured_output":{"ok":false}}'
+    other = executable(tmp_path / "opencode", f"#!/bin/sh\ncat > /dev/null\necho '{log}'\n"
+                       """printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"step_finish","part":{"cost":0.25}}'\n""")
+    (tmp_path / "key").write_text("tf_key")
+    def claude(**more):
+        message = json.dumps({"type": "result", "is_error": False, "total_cost_usd": 0.5} | more)
+        return str(executable(tmp_path / "claude", f"#!/bin/sh\ncat > /dev/null\necho '{message}'\n"))
+    config = dataclasses.replace(CONFIG, state=tmp_path, agent=dataclasses.replace(
+        CONFIG.agent, session_minutes=1, opencode=settings(tmp_path, other, first=True)))
+    conn = open_store(tmp_path)
+    (tmp_path / "half").write_text("a half-made change")
+    fresh = dataclasses.replace(session(tmp_path), reset=(tmp_path / "half").unlink)
+    got = run(conn, config, fresh, program=claude(structured_output={"ok": True}))
+    assert got.kind == "answered" and got.answer == {"ok": True} and got.cost_usd == pytest.approx(0.75)
+    assert not (tmp_path / "half").exists()
+    assert left(conn, config.agent, time.time() + 1) == pytest.approx(99.75)
+    # A limit is not the job's fault, also if OpenCode has failed before it.
+    got = run(conn, config, session(tmp_path), program=claude(is_error=True, api_error_status=429))
+    assert got.kind == "limited" and "opencode:" in got.detail and "claude:" in got.detail
+    got = run(conn, config, session(tmp_path), program=claude(is_error=True, result="broken"))
+    assert got.kind == "failed"
+
+
+def test_price_is_known(tmp_path):
+    with pytest.raises(ValueError, match="no price"):
+        opencode.document(session(tmp_path), dataclasses.replace(settings(tmp_path), model="another"), 1)

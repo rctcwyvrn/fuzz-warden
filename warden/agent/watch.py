@@ -1,4 +1,4 @@
-"""Watches one OpenCode fallback process: its stream, its cost and its answer."""
+"""Watches one OpenCode process: its stream, its cost and its answer."""
 
 import json
 import os

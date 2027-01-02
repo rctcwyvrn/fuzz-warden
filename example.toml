@@ -37,12 +37,14 @@ session_minutes = 60
 session_usd = 10
 limit_pause_minutes = 30
 
-# Optional: another model for when Claude is limited. It sees the harnesses and their bugs, as Claude does.
-# [agent.fallback]
+# Optional: another model to share the work. It sees the harnesses and their bugs, as Claude does.
+# [agent.opencode]
 # program = "opencode"
 # base_url = "http://localhost:3301/v1"
-# model = "deepseek-v4-1-flash"
+# model = "deepseek-v4-1-flash"  # one with a price in warden/agent/opencode.py
 # api_key_file = "~/.config/fuzz-warden/key"
+# first = true  # Claude takes over if it fails, and alone does reviews and triage; false is the other way round
+# usd_a_day = 10
 
 [packages.jsonaf]
 

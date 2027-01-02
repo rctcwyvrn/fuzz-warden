@@ -1,4 +1,4 @@
-"""The JSON answer of a fallback session, checked against the session's schema."""
+"""The JSON answer of an OpenCode session, checked against the session's schema."""
 
 import json
 from collections.abc import Iterator

@@ -2,7 +2,7 @@
 name: sandbox
 ---
 
-The bubblewrap command and environment that confine an OpenCode fallback session.
+The bubblewrap command and environment that confine an OpenCode session.
 
 ```py-sig
 HOME: str
@@ -14,17 +14,17 @@ def arguments(session, scratch: Path, command: list[str]) -> list[str]
 ```requires
 scratch: a directory for this session's home and /etc/opencode
 base: the kept environment that Claude sessions get
-key: the Tinfoil API key read from config.agent.fallback.api_key_file
+key: the Tinfoil API key read from config.agent.opencode.api_key_file
 ```
 
 ```ensures
 OpenCode sees only /nix/store, a few /etc entries, /bin, /usr, /proc, /dev, an empty /tmp, a private HOME, and the session directory and also paths
 the session directory and also paths are read-only unless session.writes
-no variable of the warden environment besides the kept ones and the fallback's own reaches OpenCode
+no variable of the warden environment besides the kept ones and its own reaches OpenCode
 ```
 
 ```test
-writes: (writes=True/False) => bind or ro-bind for the session paths   # tests/test_fallback.py::test_sandbox_arguments
+writes: (writes=True/False) => bind or ro-bind for the session paths   # tests/test_opencode.py::test_sandbox_arguments
 ```
 
 ## Implementation

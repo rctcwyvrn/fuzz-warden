@@ -2,7 +2,7 @@
 name: watch
 ---
 
-Watches one OpenCode fallback process and turns its JSON stream into an Outcome.
+Watches one OpenCode process and turns its JSON stream into an Outcome.
 
 ```py-sig
 class Events: text: str; cost: float; last: str; error: str | None
@@ -25,8 +25,8 @@ cost over session_usd or time over minutes is failed, as is a missing/invalid an
 ```
 
 ```test
-stream: (fake opencode with start/text/finish lines) => cost and answer   # tests/test_fallback.py::test_fallback_run
-cap: (step_finish cost over session_usd) => failed, exceeds   # tests/test_fallback.py::test_fallback_cost_cap
+stream: (fake opencode with start/text/finish lines) => cost and answer   # tests/test_opencode.py::test_run
+cap: (step_finish cost over session_usd) => failed, exceeds   # tests/test_opencode.py::test_cost_cap
 ```
 
 ## Implementation

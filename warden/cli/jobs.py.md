@@ -1,6 +1,6 @@
 ## Function
 
-`warden jobs`: what the agents have done, do now and will do next. `warden jobs NUMBER`: one job, with the reason for how each attempt ended.
+`warden jobs`: what the agents have done, do now and will do next. `warden jobs NUMBER`: one job, with the models that worked on each attempt, and the reason for how it ended.
 
 ## Interface
 

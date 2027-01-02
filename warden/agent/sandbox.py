@@ -1,4 +1,4 @@
-"""Bubblewrap arguments and environment for a fallback OpenCode session."""
+"""Bubblewrap arguments and environment for an OpenCode session."""
 
 from pathlib import Path
 
