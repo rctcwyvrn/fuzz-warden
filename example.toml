@@ -36,6 +36,8 @@ worker_sessions = 16
 session_minutes = 60
 session_usd = 10
 limit_pause_minutes = 30
+# Optional: a copy of the branch elsewhere, pushed whenever it changes. Harnesses name known bugs: keep it private.
+# push_to = "git@github.com:somebody/harnesses.git"
 
 # Optional: another model to share the work. It sees the harnesses and their bugs, as Claude does.
 # [agent.opencode]

@@ -42,6 +42,7 @@ class Agent:
     limit_pause_minutes: float  # after the account's own limit was hit
     cores: tuple[int, ...]  # besides those of the daemon
     branch: str  # where accepted changes go; brought up to date with main
+    push_to: str | None = None  # a private repository that gets the branch whenever it changes; see merge/push.py
     opencode: OpenCode | None = None  # another model, which shares the work with Claude; see agent/order.py
 
 

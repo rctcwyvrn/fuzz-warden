@@ -11,7 +11,7 @@ def load(path: Path) -> Config
 ```
 
 ```requires
-path: a TOML file with every key of Config; only [agent] and its optional [agent.opencode] may be left out, and then as a whole
+path: a TOML file with every key of Config; only [agent] and its optional [agent.opencode] may be left out, and then as a whole, and push_to of [agent]
 ```
 
 ```ensures
@@ -28,4 +28,4 @@ opencode: (a TOML file with [agent.opencode]) => its values  # tests/test_openco
 
 ## Implementation
 
-Unknown keys fail because they are passed to the constructor. A typo must not turn into a default. This table is optional so a configuration without a Tinfoil key keeps working, and clover can add it for the `fuzz-warden` user only.
+Unknown keys fail because they are passed to the constructor. A typo must not turn into a default. `[agent.opencode]` is optional so a configuration without a Tinfoil key keeps working, and clover can add it for the `fuzz-warden` user only.

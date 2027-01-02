@@ -119,6 +119,8 @@ The harness repository describes the unpatched libraries in `nix/stock.nix`. Nob
 - Findings can describe unreported bugs. They stay in the state directory.
 - What passes goes to the branch `agent` of the harness repository, and is on probation for 24 hours of CPU time
   (`merge/`). Harm means an automatic revert. It goes to main only once the gate has refused a set of bad changes.
+- `push_to` in `[agent]` names a private repository that gets the branch `agent` whenever it changes, never with force
+  (`merge/push.py`). Without it nothing is pushed. Findings are never pushed.
 - Still missing: concolic execution.
 
 ## Easy to break

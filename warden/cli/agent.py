@@ -11,6 +11,7 @@ from warden.config import Config
 from warden.loop.turn import turn
 from warden.merge.branch import Conflict, up_to_date
 from warden.merge.probation import probation
+from warden.merge.push import push
 from warden.plan.plan import due, plan
 from warden.store.schema import open_store
 from warden.triage.queue import queue
@@ -46,6 +47,8 @@ def agent(config: Config, settings: Path, once: bool) -> None:
         while True:
             came, seconds = step(conn, mine, settings)
             print(came, flush=True)
+            if said := push(conn, mine):
+                print(said, flush=True)
             if once:
                 return
             time.sleep(seconds)
