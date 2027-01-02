@@ -9,18 +9,19 @@ step with the code.
 
 ## Licence
 
-Everything here is under the **Fuzz Around and Find Out License, version 1** (`LICENSE`). It has the terms of GPLv3
-with changes in sections 0, 2, 9, 13 and 14. Section 13 is the one that matters: the software is for Good, not Evil,
-and the primary contributors decide which is which.
+Everything here is under the **Fuzz Around and Find Out License, version 2** (`LICENSE`). It is the
+Hippocratic License 3.0 with all of its modules, changed in the title, 1.9 to 1.11 and 8.1, and with two sections of
+our own: 9, whoever distributes a build shares its source, and 10, no Evil, where the Author (lily) decides what that is.
 
 - **It is not the GPL, not MIT, and not open source** by the usual definition. Do not call it any of these, in
-  documentation, in metadata, or in a description of the repository. Commits before the licence changed were under MIT.
-- **Never copy in code under the GPL, LGPL or AGPL**: these do not allow the extra rule. Code under MIT, BSD or Apache
+  documentation, in metadata, or in a description of the repository. The first commits were under MIT, and later ones
+  under version 1, which had the terms of GPLv3.
+- **Never copy in code under the GPL, LGPL or AGPL**: these do not allow our extra rules. Code under MIT, BSD or Apache
   2.0 may come in if its notice stays with it. Ask about anything else, and about code without a licence.
 - **Running other programs is fine**, whatever their licence: git, nix, systemd and AFL++ are separate programs.
 - **Do not edit `LICENSE`** unless asked to. The same text is in github.com/rctcwyvrn/fuzz-around-and-find-out-license
   and in dune-fuzz; a change goes to all three, and a change of meaning is a new version.
-- The notice to use: `Copyright (C) 2026 lily. Licensed under the Fuzz Around and Find Out License, version 1.`
+- The notice to use: `Copyright (C) 2026 lily (Author). Licensed under the Fuzz Around and Find Out License, version 2.`
 
 ## Unreported bugs stay out of the repository
 
