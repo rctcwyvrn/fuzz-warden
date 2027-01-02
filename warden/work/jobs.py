@@ -8,6 +8,8 @@ from contextlib import contextmanager
 from warden.store.events import record
 
 MAX_FAILURES = 2
+# The last attempt before the job of the row [a] was opened again. Only later ones count.
+SINCE = "(select coalesce(max(r.attempt_id), 0) from reopenings r where r.job_id = a.job_id)"
 
 
 @contextmanager
@@ -48,7 +50,7 @@ def begin(conn: sqlite3.Connection, without: Sequence[str] = ()) -> tuple[sqlite
 
 
 def after_failure(conn: sqlite3.Connection, job: int) -> str:
-    failures = conn.execute("select count(*) from attempts where job_id = ? and outcome = 'failed'", (job,)).fetchone()[0]
+    failures = conn.execute(f"select count(*) from attempts a where job_id = ? and outcome = 'failed' and id > {SINCE}", (job,)).fetchone()[0]
     return "shelved" if failures >= MAX_FAILURES else "waiting"
 
 
@@ -90,4 +92,8 @@ def recover(conn: sqlite3.Connection) -> int:
 
 def history(conn: sqlite3.Connection, job: int) -> list[sqlite3.Row]:
     """The failed attempts, for whoever tries next."""
-    return conn.execute("select * from attempts where job_id = ? and outcome = 'failed' order by id", (job,)).fetchall()
+    return conn.execute(
+        f"select id, started_at, ended_at, outcome, commit_id, case when id > {SINCE} then reason else '(This was before somebody opened"
+        " the job again, and said: ' || (select r.reason from reopenings r where r.job_id = a.job_id and r.attempt_id >= a.id"
+        " order by r.id limit 1) || ')' || char(10) || reason end reason"
+        " from attempts a where job_id = ? and outcome = 'failed' order by id", (job,)).fetchall()

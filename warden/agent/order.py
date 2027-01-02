@@ -4,14 +4,15 @@ import sqlite3
 
 from warden.agent.allowance import rests
 from warden.config import Agent
+from warden.work.jobs import SINCE
 
 # Two failures shelve a job, so each model gets a first try. Not for triage, whose verdicts nothing checks.
 TAKE_TURNS = ("developer", "explorer", "reporter")
 
 
 def failed_before(conn: sqlite3.Connection, attempt: int | None) -> bool:
-    return conn.execute("select 1 from attempts now join attempts old on old.job_id = now.job_id and old.id < now.id"
-                        " where now.id = ? and old.outcome = 'failed'", (attempt,)).fetchone() is not None
+    return conn.execute("select 1 from attempts now join attempts a on a.job_id = now.job_id and a.id < now.id"
+                        f" where now.id = ? and a.outcome = 'failed' and a.id > {SINCE}", (attempt,)).fetchone() is not None
 
 
 def wrote(conn: sqlite3.Connection, attempt: int | None) -> str | None:

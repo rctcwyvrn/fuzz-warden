@@ -25,6 +25,6 @@ reviewer: (the writer is the primary) => the other one first   # tests/test_mode
 
 ## Implementation
 
-Interrupted attempts do not count as failures here either, so after one the same model starts again.
+Interrupted attempts do not count as failures here either, so after one the same model starts again. Nor do those from before a shelved job was opened again.
 
 If the only other reviewer rests or there is none, the writer's model reviews, in a new session that does not see the first. Triage keeps its order, as nothing checks its verdicts.

@@ -29,11 +29,13 @@ def in_full(conn: sqlite3.Connection, number: int) -> str:
         raise SystemExit(f"there is no job {number}")
     parts = [f"job {number}, {job['state']}: {job['kind']}, {job['package']}: {job['subject']}", f"Goal: {job['goal']}",
              f"Why: {job['evidence']}"]
-    for a in conn.execute("select * from attempts where job_id = ? order by id", (number,)):
+    opened = conn.execute("select * from reopenings where job_id = ? order by id", (number,)).fetchall()
+    for a in conn.execute("select * from attempts where job_id = ? order by id", (number,)).fetchall():
         ended = f" to {clock(a['ended_at'])}, {a['outcome']}" if a["ended_at"] else ", at work"
         ran = conn.execute("select payload from events where kind = 'model_ended' and json_extract(payload, '$.session') in"
                            " (select id from sessions where attempt_id = ?) order by id", (a["id"],)).fetchall()
         models = "".join(f"\n- {m['role']}, {m['by']}: {m['outcome']}, ${m['cost_usd']:.2f}" + (f", {m['detail']}" if m["detail"] else "")
                          for m in (json.loads(r["payload"]) for r in ran))
         parts.append(f"# Attempt {a['id']}, {clock(a['started_at'])}{ended}{models}" + (f"\n\n{a['reason']}" if a["reason"] else ""))
+        parts += [f"# Opened again, {clock(r['at'])}\n\n{r['reason']}" for r in opened if r["attempt_id"] == a["id"]]
     return "\n\n".join(parts)

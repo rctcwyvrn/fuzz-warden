@@ -4,7 +4,7 @@ The command line.
 
 ## Interface
 
-- `python -m warden [--config FILE] build|verify|planted|gate|job|jobs|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|drain|resume|soak`
+- `python -m warden [--config FILE] build|verify|planted|gate|job|jobs|unshelve|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|drain|resume|soak`
 - `verify [PACKAGE...] [--variant V]`: exits with 0 if every target works
 - `planted [PACKAGE | PACKAGE/BUG ...] [--revision R] [--seconds S]`: exits with 0 if every planted bug is noticed
 - `gate HEAD [--base B] [--compare-seconds S] [--hunt-seconds S]`: exits with 0 if the change may be merged, and merges nothing
@@ -13,6 +13,7 @@ The command line.
 - `service install|start|status|restart|stop [daemon] [agent] [summarize]`: units of systemd. Exits with 0 if it went well, and `status` if they work
 - `summarize [--once]`: writes the status of the campaign for the tui, regularly and after each attempt of an agent
 - `jobs [NUMBER]`: what came of the jobs, one line each or one in full
+- `unshelve [NUMBER ...] [--because TEXT]`: lists shelved jobs, or opens these again
 - `findings [NUMBER]`: what triage decided, all by title or one in full
 - `crashes [--minutes M] [--cpu N]`: examines what fuzzers saved since the last time, and lists the groups
 - `tui`: a dashboard in the terminal, which changes nothing

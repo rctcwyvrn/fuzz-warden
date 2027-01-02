@@ -22,6 +22,8 @@ Partial unique indices enforce the last four rules, whatever the code does. Auto
 
 A crash without a group was examined and is fine. What a group holds is counted, not stored. `key` is the target's name, which outlives builds.
 
+`reopenings` has the last attempt before a shelved job was opened again, or 0.
+
 `summaries` holds all of them; the tui shows the last.
 
 Lease states: starting, running (verified), ending (to be stopped), ended, failed.

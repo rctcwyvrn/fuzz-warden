@@ -48,6 +48,9 @@ create table if not exists attempts (
   ended_at real, outcome text check (outcome in ('succeeded','failed','interrupted')),
   reason text, commit_id text);
 create unique index if not exists one_attempt_at_a_time on attempts (job_id) where ended_at is null;
+create table if not exists reopenings (
+  id integer primary key, job_id integer not null references jobs, attempt_id integer not null, at real not null,
+  reason text not null);
 create table if not exists sessions (
   id integer primary key, attempt_id integer references attempts, role text not null,
   started_at real not null, ended_at real, outcome text, detail text,
