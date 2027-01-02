@@ -5,6 +5,7 @@ name: load
 Reads the settings into frozen values, so that nothing changes them while the daemon runs.
 
 ```py-sig
+ABILITIES: which options of afl-fuzz need the fuzzer to be built for them
 @dataclass(frozen=True)
 class OpenCode: program: str; base_url: str; model: str; api_key_file: Path; first: bool; usd_a_day: float
 def load(path: Path) -> Config

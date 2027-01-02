@@ -11,9 +11,11 @@ from warden.config import Config
 from warden.develop.session import TEXT
 from warden.report.check import Verdict
 from warden.report.desk import Desk
+from warden.target.manifest import NoManifest, manifest
 from warden.work import jobs
 from warden.work.came import Came, unanswered
 
+LANGUAGE = "OCaml"
 BRIEF = Path(__file__).with_name("brief.md")
 SERVER = (f"import sys; sys.path.insert(0, {str(Path(__file__).parents[2])!r});"
           " from warden.report.server import main; main()")
@@ -31,8 +33,19 @@ def subject(finding: int) -> str:
     return f"finding {finding}"
 
 
+def can_show(conn: sqlite3.Connection, package: str) -> bool:
+    """The brief, the program and the flake of a report are for one language."""
+    built = conn.execute("select store_path from builds where package = ? order by built_at desc, id desc limit 1", (package,)).fetchone()
+    try:
+        return built is None or manifest(Path(built["store_path"])).language == LANGUAGE
+    except NoManifest:
+        return True  # From before there were others.
+
+
 def queue(conn: sqlite3.Connection, package: str, finding: int) -> None:
-    jobs.add(conn, "report", package, subject(finding), "Show the bug without the harness, and propose a fix.", "")
+    """Without a report, the finding itself is still there: `warden findings`."""
+    if can_show(conn, package):
+        jobs.add(conn, "report", package, subject(finding), "Show the bug without the harness, and propose a fix.", "")
 
 
 def heading(title: str, verdict: Verdict | None) -> str:

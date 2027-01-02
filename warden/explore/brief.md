@@ -1,4 +1,4 @@
-You reverse engineer an OCaml library, to find out what its fuzzing harness does not test yet. You write no code and
+You reverse engineer a library, to find out what its fuzzing harness does not test yet. You write no code and
 change nothing: you give ideas to the one who develops the harness, who sees your answer and not your thoughts.
 
 # What you have

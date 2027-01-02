@@ -15,7 +15,7 @@ from warden.develop import unreached as report
 from warden.develop.tree import commit
 from warden.develop.workspace import Workspace
 from warden.gate import change
-from warden.gate.measure import branches_in, coverage
+from warden.gate.measure import branches_in, coverage, ignored
 from warden.planted.bug import bugs
 from warden.planted.build import build_all
 from warden.planted.hunt_all import hunt_all
@@ -82,14 +82,14 @@ class Bench:
             raise ValueError(f"seconds: from 10 to {LONGEST_RUN}")
         stats = short(self.config, self.package, chosen, self.built, home, self.config.cores[0], seconds)
         (home / "commit").write_text(self.made)
-        reached = branches_in(coverage(self.built, chosen, home / "out"), harness_directories(self.built))
+        reached = branches_in(coverage(self.built, chosen, home / "out"), ignored(self.built))
         speed = float(stats["execs_done"]) / max(1.0, float(stats["run_time"]))
         said = [f"{stats['execs_done']} runs, {speed:.0f} per second, stability {stats['stability']}",
                 f"{stats['corpus_count']} inputs kept, {len(reached)} branches of the library and its parsers reached"]
         crashes, seen = sorted((home / "out/plain/crashes").glob("id:*")), {}
         for crash in crashes[:CRASHES * 3]:
             passes, output = replay(self.built, chosen.fuzzer, chosen.location, crash)
-            seen.setdefault("does not fail again" if passes else error_of(output), crash.name)
+            seen.setdefault("does not fail again" if passes else error_of(self.built, output), crash.name)
         said += [f"{len(crashes)} crashes; kinds of error, each with one to replay:" if seen else "no crashes"]
         return "\n".join(said + [f"- {error}\n  {name}" for error, name in list(seen.items())[:CRASHES]])
 

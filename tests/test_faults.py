@@ -2,6 +2,7 @@
 
 import dataclasses
 import os
+import shutil
 import signal
 import time
 
@@ -51,15 +52,17 @@ def test_mode_missing(box, monkeypatch, variant, message):
     fails(box, box.start(variant), message)
 
 
-def test_stale_binary(box):
+def test_stale_binary(box, package, tmp_path):
     """The store expects another build than the one that runs."""
     number = box.start()
-    box.conn.execute("update builds set store_path = '/nix/store/other'")
+    other = tmp_path / "other"
+    shutil.copytree(package / "share/fuzz", other / "share/fuzz")
+    box.conn.execute("update builds set store_path = ?", (str(other),))
     old = box.config.state / "campaigns"
     [home] = old.iterdir()
     key = box.conn.execute("select key from targets t join leases l on l.target_id = t.id").fetchone()["key"]
-    os.symlink(home, leases.directory(box.config, "/nix/store/other", key))
-    fails(box, number, "/nix/store/other/bin/fuzz_json_text is not running")
+    os.symlink(home, leases.directory(box.config, str(other), key))
+    fails(box, number, f"{other}/bin/fuzz_json_text is not running")
 
 
 def test_wrong_map(box):

@@ -9,12 +9,10 @@ from warden.campaign.sandbox import sandbox
 from warden.campaign.short import short
 from warden.config import Config
 from warden.crashes.error import error_of
-from warden.crashes.reached import SOURCE, harness_directories
+from warden.crashes.reached import SOURCE
 from warden.planted.replay import replay
 from warden.target.discover import Target
-
-# Generators and harnesses use these themselves, so what is reached there says nothing.
-GENERAL = {"base", "base_for_tests", "command", "core", "filename_base", "heap_block", "md5_lib", "validate"}
+from warden.target.manifest import manifest
 
 
 @dataclass(frozen=True)
@@ -24,13 +22,26 @@ class Measurement:
     errors: dict[str, Path]  # what fails, with an example
 
 
-def branches_in(lcov: str, leave_out: set[str]) -> frozenset[str]:
+@dataclass(frozen=True)
+class Ignored:
+    """What says nothing about a harness if it is reached."""
+    harness: frozenset[str]  # directories of the package's source
+    general: frozenset[str]  # dependencies that generators and harnesses use themselves
+
+
+def ignored(*store_paths: Path) -> Ignored:
+    """For several builds, what any of them names: a change must not decide that its own code counts."""
+    found = [manifest(path) for path in store_paths]
+    return Ignored(frozenset().union(*(m.harness for m in found)), frozenset().union(*(m.general for m in found)))
+
+
+def branches_in(lcov: str, leave_out: Ignored) -> frozenset[str]:
     found, file, counts = set(), "", False
     for line in lcov.splitlines():
         if line.startswith("SF:"):
             file = line[3:].rpartition(SOURCE)[2]
             first, _, rest = file.partition("/")
-            counts = rest.partition("/")[0] not in GENERAL if first == "dependencies" else first not in leave_out
+            counts = rest.partition("/")[0] not in leave_out.general if first == "dependencies" else first not in leave_out.harness
         elif line.startswith("BRDA:") and counts:
             place, _, hits = line[5:].rpartition(",")
             if hits not in ("0", "-"):
@@ -51,11 +62,11 @@ def coverage(store_path: Path, target: Target, campaign: Path) -> str:
 
 
 def measure(config: Config, package: str, target: Target, store_path: Path, home: Path, cpu: int,
-            seconds: float) -> Measurement:
+            seconds: float, leave_out: Ignored | None = None) -> Measurement:
     stats = short(config, package, target, store_path, home, cpu, seconds)
     errors = {}
     for crash in sorted((home / "out/plain/crashes").glob("id:*"))[:50]:
         passes, output = replay(store_path, target.fuzzer, target.location, crash)
-        errors.setdefault("a crash that does not replay" if passes else error_of(output), crash)
+        errors.setdefault("a crash that does not replay" if passes else error_of(store_path, output), crash)
     return Measurement(float(stats["execs_done"]) / max(1.0, float(stats["run_time"])),
-                       branches_in(coverage(store_path, target, home / "out"), harness_directories(store_path)), errors)
+                       branches_in(coverage(store_path, target, home / "out"), leave_out or ignored(store_path)), errors)

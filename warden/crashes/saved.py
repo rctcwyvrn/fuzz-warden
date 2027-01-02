@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from warden.config import Config
+from warden.rotation.candidates import abilities
 from warden.rotation.lease import directory
 
 
@@ -24,6 +25,8 @@ def saved(conn: sqlite3.Connection, config: Config) -> list[Saved]:
     known = {(r["target_id"], r["digest"]) for r in conn.execute("select target_id, digest from crashes")}
     found = []
     for target in conn.execute("select t.*, b.store_path from targets t join builds b on b.id = t.build_id"):
+        if abilities(target) is None:
+            continue  # Nobody can say what its errors mean.
         home = directory(config, target["store_path"], target["key"])
         for kind in ("crashes", "hangs"):
             for path in sorted(home.glob(f"out/*/{kind}*/id:*")):

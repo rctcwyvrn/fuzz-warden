@@ -7,6 +7,7 @@ One report for each finding that triage blames on a library. It stays in the sta
 ```py-sig
 def place(config: Config, finding: int) -> Path
 def subject(finding: int) -> str
+def can_show(conn, package: str) -> bool
 def queue(conn, package: str, finding: int) -> None
 def heading(title: str, verdict: Verdict | None) -> str
 def keep(config, finding: sqlite3.Row, desk: Desk, verdict: Verdict | None) -> Path
@@ -19,6 +20,7 @@ base: a commit of config.source with nix/stock.nix
 ```
 
 ```ensures
+no report is queued for a package whose language is not OCaml
 a report is kept only if its program fails with the unpatched library, or if it says NOT CHECKED at the top
 fix.patch is there only if it holds
 what was measured is written by us, above what the model wrote
@@ -32,6 +34,8 @@ report: (a program that passes) => a failed attempt, and no report   # tests/tes
 ```
 
 ## Implementation
+
+The brief, the program and the flake of a report are for OCaml. Findings in other languages stay as triage wrote them.
 
 The reporter may answer that there is no bug. That ends the job, and the finding stays as it is, for a person to compare the two.
 

@@ -22,4 +22,4 @@ own only:   (lib/a.ml f reached, g not; sequence/h.ml and dependencies/base reac
 
 ## Implementation
 
-Functions and not lines: with lines, each difference in a payload would be a group. It uses `fuzz --coverage`, which every built package has. A dependency that is fuzzed on purpose is left out too, so its bugs are told apart by their error only.
+Functions and not lines: with lines, each difference in a payload would be a group. It uses `fuzz --coverage`, which every built package has. What the harness is, the manifest says. A dependency that is fuzzed on purpose is left out too, so its bugs are told apart by their error only.

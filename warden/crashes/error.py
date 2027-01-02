@@ -1,25 +1,21 @@
 """What went wrong, without what differs from input to input."""
 
-import re
+import subprocess
+import tempfile
+from functools import lru_cache
+from pathlib import Path
 
-ATOM = re.compile(r'"((?:[^"\\]|\\.)*)"|([^\s()"]+)')
-PROSE = re.compile(r"[A-Za-z][\w',.:/-]*(?: [\w',.:/-]+)+")
-PLACE = re.compile(r"\S+\.mli?:\d+:\d+")
+from warden.campaign.sandbox import sandbox
+
+LONGEST = 200
 
 
-def error_of(output: str) -> str:
-    _, found, text = output.partition("\n (error")
-    if not found:
-        # It did not get as far as the test's own report.
-        lines = [" ".join(line.split()) for line in output.splitlines() if line.strip()]
-        fatal = [line for line in lines if "exception" in line.lower()]
-        return re.sub(r"\d+", "N", (fatal or lines or ["nothing was printed"])[-1])[:200]
-    text = re.split(r'\(\s*"(?:Raised|Re-raised|Called)\b', text)[0]
-    if "Assert_failure" in text and (place := PLACE.search(text)):
-        return f"Assert_failure {place.group()}"
-    atoms = [quoted or bare for quoted, bare in ATOM.findall(text)]
-    # The first says what failed, and the next phrase which part of it. Others are data.
-    chosen = atoms[:1] + [atom for atom in atoms[1:] if PROSE.fullmatch(atom)][:1]
-    if len(chosen) == 1:
-        chosen = atoms[:2]
-    return re.sub(r"\d+", "N", ": ".join(chosen))[:200] or "an empty error"
+@lru_cache(maxsize=4096)
+def error_of(store_path: Path, output: str) -> str:
+    """[output] is what a replay printed. The fuzzer knows how to read it."""
+    with tempfile.TemporaryDirectory() as work:
+        done = subprocess.run(sandbox([store_path / "bin/fuzz", "--error"], Path(work)), check=False, cwd=work,
+                              input=output.encode(errors="replace"), capture_output=True, timeout=60)
+    if done.returncode:
+        raise RuntimeError(f"{store_path}/bin/fuzz --error exited with {done.returncode}: {done.stderr.decode(errors='replace')[-500:]}")
+    return done.stdout.decode(errors="replace").removesuffix("\n")[:LONGEST] or "an empty error"

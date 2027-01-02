@@ -25,7 +25,7 @@ def executable(pid: int) -> str | None:
         return None
 
 
-def observe(unit_name: str, stats_path: Path) -> Observation:
+def observe(unit_name: str, stats_path: Path, mutator_path: str | None = None) -> Observation:
     unit = show(unit_name)
     stats = read_stats(stats_path)
     if not stats or int(stats["fuzzer_pid"]) not in unit.pids:
@@ -34,7 +34,7 @@ def observe(unit_name: str, stats_path: Path) -> Observation:
     if stats:
         pid = int(stats["fuzzer_pid"])
         try:
-            mutator = "/sequence.so" in Path(f"/proc/{pid}/maps").read_text()
+            mutator = mutator_path is not None and mutator_path in Path(f"/proc/{pid}/maps").read_text()
             affinity = frozenset(os.sched_getaffinity(pid))
         except OSError:
             pass

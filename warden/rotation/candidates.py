@@ -2,9 +2,11 @@
 
 import sqlite3
 from dataclasses import dataclass
+from pathlib import Path
 
-from warden.config import Config
+from warden.config import ABILITIES, Config
 from warden.rotation.score import History, score
+from warden.target.manifest import NoManifest, manifest
 
 LATEST = """
 select t.*, b.package, b.store_path, b.commit_id from targets t join builds b on b.id = t.build_id
@@ -32,17 +34,28 @@ def quarantined(conn: sqlite3.Connection, target_id: int, variant: str, limit: i
     return len(last) == limit and all(row["state"] == "failed" for row in last)
 
 
+def abilities(target: sqlite3.Row) -> frozenset[str] | None:
+    """What its fuzzer was built for. None if it cannot be run at all."""
+    try:
+        return manifest(Path(target["store_path"])).abilities
+    except NoManifest:
+        return None
+
+
 def candidates(conn: sqlite3.Connection, config: Config, now: float) -> list[Candidate]:
     """The best first. Without what runs already or has failed too often."""
     result = []
     for target in conn.execute(LATEST).fetchall():
         if target["package"] not in config.packages or skipped(config, target):
             continue
+        if (able := abilities(target)) is None:
+            continue
         live = [row["variant"] for row in conn.execute(
             "select variant from leases where target_id = ? and state in"
             " ('starting','running','ending')", (target["id"],))]
         for variant in config.variants.values():
             if (variant.name in live or variant.name in config.packages[target["package"]].without
+                    or not {ABILITIES[a] for a in variant.args if a in ABILITIES} <= able
                     or quarantined(conn, target["id"], variant.name, config.max_failures)):
                 continue
             past = conn.execute(

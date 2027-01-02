@@ -4,6 +4,9 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# afl-fuzz's options that do nothing unless the fuzzer was built for them, as INTERFACE.md names them.
+ABILITIES = {"-J": "state", "-r0": "values"}
+
 
 @dataclass(frozen=True)
 class Variant:

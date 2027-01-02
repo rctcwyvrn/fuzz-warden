@@ -16,6 +16,7 @@ from warden.campaign.stop import stop
 from warden.config import Config
 from warden.rotation.candidates import Candidate
 from warden.store.events import record
+from warden.target.manifest import NoManifest, manifest
 
 INPUTS = "inputs"  # in a campaign's directory: what it starts from, if an earlier build left something
 # An input may fail with the new harness. That is a crash like any other, and no reason not to start.
@@ -86,9 +87,13 @@ def watch(conn: sqlite3.Connection, config: Config, lease: sqlite3.Row, manager:
         ended = (lease["reason"] or "").startswith("lease over") or lease["reason"] == "drained"
         return finish(conn, config, number, "ended" if ended else "failed", lease["reason"])
 
+    try:
+        mutator = manifest(Path(lease["store_path"])).mutator
+    except NoManifest as error:
+        return finish(conn, config, number, "ended", str(error))
     home = directory(config, lease["store_path"], lease["key"])
     args = config.packages[lease["package"]].args + config.variants[lease["variant"]].args
-    seen = observe(lease["unit"], home / "out" / lease["variant"] / "fuzzer_stats")
+    seen = observe(lease["unit"], home / "out" / lease["variant"] / "fuzzer_stats", mutator)
     wrong = problems(seen, Expected(
         binary=f"{lease['store_path']}/bin/{lease['fuzzer']}", sequence=bool(lease["sequence"]),
         map_size=lease["map_size"], args=args, cpu=lease["cpu"],

@@ -12,6 +12,7 @@ from warden.campaign.stats import read_stats
 from warden.campaign.stop import stop
 from warden.config import Config
 from warden.target.discover import Target
+from warden.target.manifest import manifest
 
 
 def short(config: Config, package: str, target: Target, store_path: Path, home: Path, cpu: int,
@@ -27,7 +28,7 @@ def short(config: Config, package: str, target: Target, store_path: Path, home: 
             variant="plain", args=settings.args, directory=home, cpu=cpu, memory_max=config.memory_max,
             max_seconds=int(seconds) + 120, environment=settings.environment))
         time.sleep(seconds)
-        seen = observe(unit, stats)
+        seen = observe(unit, stats, manifest(store_path).mutator)
         wrong = problems(seen, Expected(
             binary=f"{store_path}/bin/{target.fuzzer}", sequence=target.sequence, map_size=target.map_size,
             args=settings.args, cpu=cpu, min_stability=settings.min_stability or config.min_stability))

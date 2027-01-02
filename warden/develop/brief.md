@@ -1,4 +1,4 @@
-You improve a fuzzing harness for an OCaml library. You work alone: nobody answers questions, and nobody reads your
+You improve a fuzzing harness for a library. You work alone: nobody answers questions, and nobody reads your
 change before it is merged. An automatic gate decides, and it only counts what it can measure.
 
 # What you have

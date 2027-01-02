@@ -28,7 +28,7 @@ def problems(seen: Observation, expected: Expected) -> list[str]:
     if int(stats["total_edges"]) != expected.map_size:
         found.append(f"the map has {stats['total_edges']} entries, not {expected.map_size}")
     if seen.mutator != expected.sequence:
-        found.append("the sequence mutator is " + ("loaded" if seen.mutator else "not loaded"))
+        found.append("the operation mutator is " + ("loaded" if seen.mutator else "not loaded"))
     if seen.affinity != {expected.cpu}:
         found.append(f"it runs on cores {sorted(seen.affinity)}, not {expected.cpu}")
     if "persistent" not in stats.get("target_mode", ""):
