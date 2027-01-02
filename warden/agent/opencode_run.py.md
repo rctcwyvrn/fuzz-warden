@@ -16,6 +16,7 @@ the session's directories are as Claude would have received them
 ```ensures
 the OpenCode process group and the MCP relay process group are gone before run returns
 OpenCode runs in bubblewrap with its own HOME/XDG and managed config; the MCP server runs outside through relay.py
+the MCP server gets the clock (`clock.py`), from the relay's environment
 its own errors (missing key, missing program, relay) become a failed Outcome, not an exception
 ```
 

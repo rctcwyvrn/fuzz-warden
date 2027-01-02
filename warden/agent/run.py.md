@@ -21,6 +21,7 @@ the process has one thread: code runs between fork and exec
 when it returns, no process of the session's group is left
 every session has a row, which says how it ended, and a log in state/sessions
 each model that `order` names tries at most once, the next one only if there is no answer
+the task ends with the time that the session has (`clock.py`)
 the second model starts from what `reset` leaves, and not from what the first did
 limited if one of them was limited and nobody answered, or if all rest
 the events model_started and model_ended say who worked, how it ended and what it cost

@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from warden.agent.clock import started
 from warden.agent.command import command
 from warden.agent.model import Model
 from warden.agent.outcome import Outcome, outcome
@@ -36,7 +37,8 @@ def run(model: Model, session: "Session", log: Path, minutes: float, usd: float)
         with tempfile.TemporaryDirectory(dir=log.parent) as scratch:
             system, servers = Path(scratch) / "system", Path(scratch) / "servers"
             system.write_text(session.system)
-            served = {"warden": {"command": session.server[0], "args": list(session.server[1:])}} if session.server else {}
+            served = {"warden": {"command": session.server[0], "args": list(session.server[1:]),
+                                 "env": started(minutes)}} if session.server else {}
             servers.write_text(json.dumps({"mcpServers": served}))
             args = command(model, usd, system=system, servers=servers, schema=session.schema,
                            tools=session.tools, writes=session.writes, also=session.also)

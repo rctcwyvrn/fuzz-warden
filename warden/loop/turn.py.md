@@ -20,6 +20,7 @@ each attempt ends with an outcome and a reason, also after an exception
 the reason starts with what decided: the merge, the review or the gate, and then the developer's summary
 a change succeeds only if the gate and the review both let it pass
 a change that passed the gate waits up to REVIEW_HOURS for a limited reviewer; then the attempt is interrupted
+a change whose session gave no answer never reaches the gate, and is recorded for the next attempt
 suspects of the developer become triage jobs, also if the change fails
 what passes is merged into the agent's branch and is on probation; every change stays on refs/warden/attempt-N
 ```
@@ -38,4 +39,4 @@ Whoever shows reasons cuts them: the planner's digest after 500 characters. With
 
 The review comes last, as the gate refuses more and costs no session.
 
-Nothing else of the agents' runs while a change waits for its review. An interrupted job starts from nothing, so without the wait the same change could be written again and again while the reviewer is limited. Jobs of an agent whose models all rest are passed over.
+Nothing else of the agents' runs while a change waits for its review. Without the wait, an interrupted job would go through a session and the gate again and again while the reviewer is limited. Jobs of an agent whose models all rest are passed over.

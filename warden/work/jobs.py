@@ -95,6 +95,14 @@ def recover(conn: sqlite3.Connection) -> int:
     return len(left)
 
 
+def changes(conn: sqlite3.Connection, job: int) -> list[sqlite3.Row]:
+    """The attempts that left a commit, the oldest first. [finished]: the developer handed it in."""
+    return conn.execute(
+        "select id, commit_id, outcome, reason, exists (select 1 from sessions s where s.attempt_id = a.id and s.role = 'developer'"
+        " and s.outcome = 'answered') finished from attempts a"
+        " where job_id = ? and commit_id is not null and ended_at is not null order by id", (job,)).fetchall()
+
+
 def history(conn: sqlite3.Connection, job: int) -> list[sqlite3.Row]:
     """The failed attempts, for whoever tries next."""
     return conn.execute(

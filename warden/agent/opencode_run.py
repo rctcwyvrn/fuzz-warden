@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from warden.agent import opencode, sandbox, watch
+from warden.agent.clock import started
 from warden.agent.model import Model
 from warden.agent.outcome import Outcome
 from warden.agent.process import die_with_parent, kept
@@ -65,7 +66,7 @@ def run(settings: Model, session: "Session", log: Path, minutes: float, usd: flo
             os.chmod(config_path, 0o600)
             try:
                 if session.server:
-                    relay = _start_relay(session, scratch, server, base, log)
+                    relay = _start_relay(session, scratch, server, base | started(minutes), log)
                 command = sandbox.arguments(session, scratch, opencode.arguments(program, settings, provider, agent))
                 environment = sandbox.environment(base, key)
                 return watch.watch(session, command, environment, log, minutes, usd)

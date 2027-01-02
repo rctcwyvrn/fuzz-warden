@@ -2,24 +2,25 @@
 name: earlier
 ---
 
-Lets a second attempt go on from the change of the first. Without it, one narrow objection would throw away a change that took an hour to make and another to measure.
+Lets an attempt go on from the change of the one before, whether that was refused or its session ended too early. Without it, one narrow objection would throw away a change that took an hour to make and another to measure.
 
 ```py-sig
 @dataclass(frozen=True)
-class Earlier: attempt: int; diff: str; files: str | None
-def earlier(source: Path, failures: Sequence[sqlite3.Row], base: str) -> Earlier | None
+class Earlier: attempt: int; became: str; diff: str; files: str | None
+def earlier(source: Path, attempts: Sequence[sqlite3.Row], base: str) -> Earlier | None
 def told(change: Earlier) -> str
 ```
 
 ```requires
-failures: of one job, the oldest first, as jobs.history gives them
+attempts: of one job, the oldest first, as jobs.changes gives them
 the commit of an attempt has one parent, which is the base that it was made from
 ```
 
 ```ensures
 files is a child of base, with the change and everything that base has gained since
 files is None if the change conflicts with base, or touches what the gate forbids
-None if no failure left a commit, if the commit is not in the repository, or if base has the change already
+told says if the change was refused, never finished, or interrupted after it was handed in
+None if no attempt left a commit, if the commit is not in the repository, or if base has the change already
 no branch and no working tree changes
 ```
 
@@ -27,6 +28,7 @@ no branch and no working tree changes
 fits: (main has moved on) => both are in files               # tests/test_earlier.py::test_goes_on
 reverted: (the change was merged and reverted) => it is back # tests/test_earlier.py::test_after_a_revert
 conflict: (main changed the same line) => only the diff      # tests/test_earlier.py::test_does_not_fit
+unfinished: (no answer) => the text says that nobody judged it   # tests/test_earlier.py::test_says_what_became_of_it
 forbidden: (the change has a CLAUDE.md) => only the diff     # tests/test_earlier.py::test_does_not_fit
 ```
 

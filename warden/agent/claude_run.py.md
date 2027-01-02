@@ -17,6 +17,7 @@ model.kind is claude-code
 when it returns, no process of the session's group is left
 its own errors, such as a missing program or key, become a failed Outcome
 the key is only in the program's environment
+the server of the tools gets the clock (`clock.py`)
 ```
 
 ```test

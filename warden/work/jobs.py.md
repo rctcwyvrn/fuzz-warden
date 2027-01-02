@@ -13,6 +13,7 @@ def after_failure(conn, job: int) -> str
 def undo(conn, attempt: int, reason: str) -> str
 def end(conn, attempt: int, outcome: str, reason: str, commit: str | None = None) -> str
 def recover(conn: sqlite3.Connection) -> int
+def changes(conn: sqlite3.Connection, job: int) -> list[sqlite3.Row]
 def history(conn: sqlite3.Connection, job: int) -> list[sqlite3.Row]
 ```
 
@@ -27,6 +28,7 @@ a subject that is open or shelved is not added again; one that is done may be
 two failed attempts shelve a job; those before it was opened again (`reopen.py`) do not count
 begin takes those that a person asked for first, and otherwise the oldest
 recover leaves the sessions of the summarizer and the chat alone, which are other processes
+changes has interrupted attempts too, as their commits are as good as others
 an interrupted attempt does not count as failed, and the job waits again
 end raises for an attempt that has ended already
 ```

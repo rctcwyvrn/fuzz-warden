@@ -148,7 +148,7 @@ def test_run(conn, tmp_path, monkeypatch):
     answer = result(structured_output={"ok": True})
     got = ask(conn, tmp_path, f"cat > task; env > environment; pwd > where; echo '{answer}'")
     assert got.kind == "answered" and got.answer == {"ok": True}
-    assert (tmp_path / "task").read_text() == "the task"
+    assert (tmp_path / "task").read_text().startswith("the task\n\n# Time\n\nAfter 1 minutes")
     assert (tmp_path / "where").read_text().strip() == str(tmp_path)
     assert "SSH_AUTH_SOCK" not in (tmp_path / "environment").read_text()
     row = conn.execute("select * from sessions").fetchone()

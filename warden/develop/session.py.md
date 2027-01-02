@@ -8,7 +8,7 @@ The developer, the reverse engineer and triage all look at one package with the 
 def listed(**fields: dict) -> dict
 def sweep(prefix: str) -> None
 def at_bench(conn, config: Config, settings: Path, *, role: str, package: str, attempt: int, base: str, brief: Path,
-             task: Callable[[Workspace], str], schema: dict, writes: bool, saved=(), files: str | None = None, program=None) -> tuple[Outcome, Workspace | None]
+             task: Callable[[Workspace], str], schema: dict, writes: bool, saved=(), files: str | None = None, keep=..., program=None) -> tuple[Outcome, Workspace | None]
 ```
 
 ```requires
@@ -23,6 +23,7 @@ when it returns, no fuzzer of the session runs
 no workspace if the harness does not build
 [saved] can be replayed by name
 the files are those of [files] if it is given; the library is always from base, and changes count from base
+keep is called once for each model that gave no answer, with its workspace as it left it; once more, and harmless, if no model could start
 the second model of a session gets a new workspace, and no fuzzer of the first one runs
 ```
 

@@ -33,10 +33,10 @@ def sweep(prefix: str) -> None:
 
 def at_bench(conn: sqlite3.Connection, config: Config, settings: Path, *, role: str, package: str, attempt: int,
              base: str, brief: Path, task: Callable[[Workspace], str], schema: dict, writes: bool,
-             saved: Sequence[Path] = (), files: str | None = None,
+             saved: Sequence[Path] = (), files: str | None = None, keep: Callable[[Workspace], object] = lambda _: None,
              program: str | None = None) -> tuple[Outcome, Workspace | None]:
     """[settings] is the file that [config] was read from. The session starts with the files of the commit [files], if they
-    are not to be those of [base]. Needs to be `apart`."""
+    are not to be those of [base]. [keep] sees what a model without an answer has left, before it is gone. Needs to be `apart`."""
     home, prefix = config.state / "attempts" / str(attempt), f"{config.unit_prefix}-attempt{attempt}"
     built = build(config.source, base, package, config.state / "attempts" / "roots" / str(attempt))
     if built.path is None:
@@ -50,13 +50,20 @@ def at_bench(conn: sqlite3.Connection, config: Config, settings: Path, *, role: 
             shutil.copyfile(path, space.saved / path.name)
         return space
 
+    def reset() -> None:
+        keep(space)
+        start()
+
     space = start()
     session = Session(
         role=role, directory=space.repository, also=(space.library,), writes=writes, system=brief.read_text(),
-        task=task(space), schema=schema, tools=TOOLS, reset=start,
+        task=task(space), schema=schema, tools=TOOLS, reset=reset,
         server=(sys.executable, "-P", "-c", SERVER, str(settings.resolve()), str(home), package, base, prefix))
     try:
-        return run(conn, config, session, attempt, program=program), space
+        outcome = run(conn, config, session, attempt, program=program)
+        if outcome.kind != "answered":
+            keep(space)
+        return outcome, space
     finally:
         sweep(prefix)
         shutil.rmtree(space.campaigns, ignore_errors=True)

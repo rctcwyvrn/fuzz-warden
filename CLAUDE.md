@@ -127,8 +127,8 @@ The harness repository describes the unpatched libraries in `nix/stock.nix`. Nob
   workspace (`Session.reset`), when there is no usable answer. `setup-agents` (`setup/`) asks for them.
 - A job that failed once starts with the fallback. A reviewer that did not write the change goes first, and with only one
   model it is a session of its own (`agent/order.py`). Nothing checks triage, so give it the best model.
-- A second attempt at a change starts from the one that was refused, if it still fits (`develop/earlier.py`), and is judged as
-  a whole. `restore` is the agents' only way to remove a file. Reasons of attempts start with what decided, as readers cut them.
+- An attempt at a change starts from the last one that was refused or not finished, if it still fits (`develop/earlier.py`), and
+  is judged as a whole. Sessions are told their time, and how much is used with every reply of a tool (`agent/clock.py`). `restore` is the agents' only way to remove a file. Reasons of attempts start with what decided, as readers cut them.
 - A model that hit a limit, or has cost `usd_a_day`, rests, and only agents without another one wait (`agent/allowance.py`).
   A change that passed the gate waits up to 6 hours for its review.
 - OpenCode runs in bubblewrap with only the session's directories and a managed config; warden's MCP server stays outside

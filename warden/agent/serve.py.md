@@ -21,6 +21,7 @@ nothing else writes to answers, so tools must not print
 every request gets one answer, in order; notifications get none
 a tool that raises, a name that does not exist and wrong parameters are answers that say so
 no text is much longer than LONGEST, and its start and end are kept
+each answer of a tool ends with the time that the session has used (`clock.py`), also an error
 returns when the input ends
 ```
 

@@ -36,7 +36,7 @@ def attempted(repository, tmp_path, **files):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
     made = commit(repository, base, work, "attempt")
-    return [{"id": 7, "commit_id": made, "reason": "r"}, {"id": 8, "commit_id": None, "reason": "too late"}]
+    return [{"id": 7, "commit_id": made, "outcome": "failed", "reason": "r", "finished": 1}]
 
 
 def shown(repository, commit_id, name):
@@ -76,8 +76,15 @@ def test_does_not_fit(repository, tmp_path):
 def test_nothing_to_go_on_from(repository):
     base = git(repository, "rev-parse", "HEAD")
     assert earlier(repository, [], base) is None
-    assert earlier(repository, [{"id": 1, "commit_id": None}], base) is None
-    assert earlier(repository, [{"id": 1, "commit_id": "0" * 40}], base) is None
+    assert earlier(repository, [{"id": 1, "commit_id": "0" * 40, "outcome": "failed", "reason": "r", "finished": 1}], base) is None
+
+
+@pytest.mark.parametrize("outcome,finished,says", [
+    ("failed", 1, "It was refused"), ("failed", 0, "nobody has judged"), ("interrupted", 0, "nobody has judged"), ("interrupted", 1, "not refused")])
+def test_says_what_became_of_it(repository, tmp_path, outcome, finished, says):
+    made, = attempted(repository, tmp_path, **{"harnesses__a__b.ml": "let b = 3\n"})
+    text = told(earlier(repository, [made | {"outcome": outcome, "finished": finished, "reason": "because"}], git(repository, "rev-parse", "HEAD")))
+    assert says in text and ("because" in text) == (says != "It was refused")
 
 
 def test_restore(repository, tmp_path):

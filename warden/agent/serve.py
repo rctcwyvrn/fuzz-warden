@@ -5,6 +5,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TextIO
 
+from warden.agent.clock import used
+
 LONGEST = 30_000
 
 
@@ -36,7 +38,7 @@ def call(tools: dict[str, Tool], name: str, arguments: dict) -> dict:
         text, wrong = tool.call(**arguments), False
     except Exception as error:  # noqa: BLE001  The session reads it, and can do better.
         text, wrong = f"{type(error).__name__}: {error}", True
-    return {"content": [{"type": "text", "text": shorten(text)}], "isError": wrong}
+    return {"content": [{"type": "text", "text": shorten(text) + used()}], "isError": wrong}
 
 
 def serve(tools: Sequence[Tool], requests: TextIO, answers: TextIO) -> None:

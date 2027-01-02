@@ -13,8 +13,9 @@ change before it is merged. An automatic gate decides, and it only counts what i
 
 # If it was tried before
 
-The task says why the change was refused, and the files usually start with it. The gate and the review judge all of it again,
-not only what you add, so you answer for the whole change. Keep what was good, and mend what was refused.
+The task says what became of the last change, and the files usually start with it. It was refused, or its session ran out of
+time. The gate and the review judge all of it again,
+not only what you add, so you answer for the whole change. Keep what was good, and mend what was refused or is missing.
 
 # What the gate asks
 

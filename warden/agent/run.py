@@ -8,6 +8,7 @@ from pathlib import Path
 
 from warden.agent import claude_run, opencode_run
 from warden.agent.allowance import left
+from warden.agent.clock import rule
 from warden.agent.order import order
 from warden.agent.outcome import Outcome
 from warden.config import Config
@@ -35,6 +36,7 @@ def _in_turn(conn: sqlite3.Connection, config: Config, session: Session, attempt
              program: str | None) -> Outcome:
     """Lets one model try, and the fallback if it gives no answer. Returns what came of it, with the cost of both."""
     agent, tried = config.agent, []
+    session = replace(session, task=f"{session.task}\n\n{rule(agent.session_minutes, bool(session.server))}")
     for name in order(conn, agent, session.role, attempt, time.time()):
         model = agent.models[name]
         if program and model.kind == "claude-code":

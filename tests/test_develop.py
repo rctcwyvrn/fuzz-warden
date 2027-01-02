@@ -189,6 +189,27 @@ def test_goes_on_from_the_refused_change(harnesses, tmp_path):
     assert "Attempt 1: an objection" in said and "start with the change of attempt 1" in said and "+one" in said
 
 
+def test_goes_on_from_what_was_left(harnesses, tmp_path):
+    settings, config, _ = harnesses
+    config = dataclasses.replace(config, agent=dataclasses.replace(config.agent, session_minutes=0.05))
+    conn = open_store(config.state)
+    jobs.add(conn, "harness", "jsonaf", "a subject", "a goal", "some evidence")
+    program = tmp_path / "claude"
+    program.write_text("#!/bin/sh\ncat > ../task\necho half >> harnesses/jsonaf/README.md\nexec sleep 60\n")
+    program.chmod(0o755)
+    said = turn(conn, config, settings, program=str(program))
+    assert said.startswith("failed") and "not done after" in said and "is kept" in said
+    left = jobs.changes(conn, 1)
+    assert [(c["id"], c["finished"]) for c in left] == [(1, 0)]
+    assert git(config.source, "rev-parse", "refs/warden/attempt-1") == left[0]["commit_id"]
+    # The next one changes nothing, so there is nothing new to keep.
+    program.write_text("#!/bin/sh\ncat > ../task\ntail -n 1 harnesses/jsonaf/README.md > ../seen\nexec sleep 60\n")
+    assert "is kept" not in turn(conn, config, settings, program=str(program))
+    home = config.state / "attempts/2"
+    assert (home / "seen").read_text() == "half\n" and "nobody has judged" in (home / "task").read_text()
+    assert [c["id"] for c in jobs.changes(conn, 1)] == [1]
+
+
 def test_next_model_starts_anew(harnesses, tmp_path, monkeypatch):
     settings, config, base = harnesses
     other = Model("opencode", "opencode", "m", "http://x/v1", None, Price(1, 1, 1), 5)
@@ -209,10 +230,15 @@ def test_next_model_starts_anew(harnesses, tmp_path, monkeypatch):
         (session.directory / "harnesses/jsonaf/README.md").write_text(readme + "whole\n")
         return Outcome("answered", {"changed": True, "summary": "s", "facts": [], "suspects": []}, "")
 
-    monkeypatch.setitem(running.RUNNERS, "opencode", opencode)
+    monkeypatch.setitem(running.RUNNERS, "opencode", lambda *_: Outcome("failed", None, "broken"))
     job, number = jobs.begin(conn)
     got = develop(conn, config, settings, job, number, base, program=str(program))
-    assert seen == [(False, False, False, True)]
+    # The second left nothing, and what the first one left is not lost.
+    assert got.commit is None and "+half" in git(config.source, "diff", base, got.unfinished)
+    monkeypatch.setitem(running.RUNNERS, "opencode", opencode)
+    conn.execute("delete from events")  # The limit is over.
+    got = develop(conn, config, settings, job, number, base, program=str(program))
+    assert got.unfinished is None and seen == [(False, False, False, True)]
     assert git(config.source, "diff", "--name-only", base, got.commit) == "harnesses/jsonaf/README.md"
     added = [x for x in git(config.source, "diff", base, got.commit).splitlines() if x.startswith("+") and not x.startswith("+++")]
     assert added == ["+whole"]

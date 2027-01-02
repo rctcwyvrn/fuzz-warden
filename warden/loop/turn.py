@@ -2,6 +2,7 @@
 
 import sqlite3
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from warden.agent.allowance import role_rests
@@ -43,6 +44,8 @@ def harness(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlit
     """A change passes only if both the gate and the review let it."""
     done = develop(conn, config, settings, job, attempt, base, program)
     if came := unanswered(done.outcome):
+        if done.unfinished:
+            came = replace(came, reason=f"{came.reason}\n\nWhat it changed until then is kept for the next attempt.", commit=done.unfinished)
         return came
     summary = done.outcome.answer["summary"]
     for s in done.outcome.answer["suspects"]:
