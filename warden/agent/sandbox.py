@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from warden.agent.opencode import KEY
+
 HOME = "/home/warden"
 
 
@@ -15,7 +17,7 @@ def environment(base: dict[str, str], key: str) -> dict[str, str]:
         "XDG_STATE_HOME": f"{HOME}/.local/state",
         "XDG_CACHE_HOME": f"{HOME}/.cache",
         "TMPDIR": "/tmp",
-        "TINFOIL_API_KEY": key,
+        KEY: key,
         "OPENCODE_DISABLE_AUTOUPDATE": "true",
     }
 

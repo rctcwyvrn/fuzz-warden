@@ -13,5 +13,6 @@ pkgs.mkShell {
     pkgs.ruff
     pkgs.git
     pkgs.bubblewrap # for harnesses that an agent wrote
+    pkgs.opencode # runs agents on any model but Claude Code's; a new version needs the check in opencode.py.md
   ];
 }

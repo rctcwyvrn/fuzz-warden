@@ -36,7 +36,7 @@ def task(conn: sqlite3.Connection, job: sqlite3.Row, library: Path, saved: list[
 
 
 def triage(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str,
-           program: str = "claude") -> Came:
+           program: str | None = None) -> Came:
     """[base] is for a failure without a saved input. Otherwise it is the commit that failed."""
     group, origin = group_of(conn, job)
     if group is not None and origin is None:

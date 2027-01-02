@@ -109,6 +109,7 @@ def test_turn_needs_both(change, tmp_path, monkeypatch):
     assert objected.startswith("failed") and "a wider tolerance" in objected
     assert turn(good, is_error=True, api_error_status=429).startswith("interrupted")
     assert sum(slept) == agent.REVIEW_HOURS * 3600
+    conn.execute("update events set at = at - 3600")  # The limit is over.
     assert turn(good, is_error=True, result="broken").startswith("failed")
     before = conn.execute("select count(*) from sessions").fetchone()[0]
     assert turn(Verdict(["worse"]), structured_output=none).startswith("failed")
@@ -127,6 +128,7 @@ def test_waits_for_the_reviewer(change, tmp_path, monkeypatch):
 
     def sleep(seconds):
         slept.append(seconds)
+        conn.execute("update events set at = at - ?", (seconds,))
         if len(slept) == 2:
             says(tmp_path, structured_output={"objections": []})
 

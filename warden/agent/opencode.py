@@ -4,16 +4,16 @@ import json
 import secrets
 import sys
 
+from warden.agent.model import Model
 from warden.agent.relay import CLIENT
-from warden.config import OpenCode
 
-PRICES = {"deepseek-v4-1-flash": {"input": 0.6, "output": 1.45, "cache": {"read": 0.01, "write": 0}}}
+KEY = "WARDEN_MODEL_KEY"  # the variable that holds the provider's key
 
 
-def document(session, settings: OpenCode, minutes: float) -> tuple[dict, str, str, str]:
+def document(session, settings: Model, minutes: float) -> tuple[dict, str, str, str]:
     """The managed config, the provider, the agent and the MCP server name, all for this session only."""
     token = secrets.token_hex(4)
-    provider, agent = f"tinfoil{token}", f"warden{token}"
+    provider, agent = f"provider{token}", f"warden{token}"
     server = f"warden{token}"
     model = f"{provider}/{settings.model}"
     tools = [f"{server}_{name}" for name in session.tools]
@@ -56,9 +56,9 @@ def document(session, settings: OpenCode, minutes: float) -> tuple[dict, str, st
         for tool in tools:
             policies.append({"action": "tool.use", "resource": f"{tool}:*", "effect": "allow"})
 
-    if settings.model not in PRICES:
-        raise ValueError(f"no price of {settings.model} is known, so no limit on its cost would hold")
-    model_settings = {"name": settings.model, "capabilities": {"tools": True}, "cost": PRICES[settings.model]}
+    price = settings.usd_per_million
+    cost = {"input": price.input, "output": price.output, "cache": {"read": price.cached_input, "write": price.input}}
+    model_settings = {"name": settings.model, "capabilities": {"tools": True}, "cost": cost}
     answer = ("\n\n# Answer format\n\nWhen you are done, reply with one JSON object and nothing else.\n"
               "It must fit this JSON schema:\n\n" + json.dumps(session.schema))
     config = {
@@ -70,9 +70,9 @@ def document(session, settings: OpenCode, minutes: float) -> tuple[dict, str, st
         "automations": False,
         "snapshots": False,
         "providers": {provider: {
-            "name": "Tinfoil",
+            "name": "warden",
             "package": "@opencode/ai/providers/openai-compatible",
-            "env": ["TINFOIL_API_KEY"],
+            "env": [KEY],
             "settings": {"baseURL": settings.base_url},
             "models": {settings.model: model_settings},
         }},
@@ -95,6 +95,6 @@ def document(session, settings: OpenCode, minutes: float) -> tuple[dict, str, st
     return config, provider, agent, server
 
 
-def arguments(program: str, settings: OpenCode, provider: str, agent: str) -> list[str]:
+def arguments(program: str, settings: Model, provider: str, agent: str) -> list[str]:
     return [program, "run", "--standalone", "--format", "json", "--archived",
             "--model", f"{provider}/{settings.model}", "--agent", agent]

@@ -2,14 +2,14 @@
 name: opencode_run
 ---
 
-Runs a session on Tinfoil through OpenCode. `order.py` decides when.
+Runs a session on OpenCode, with a model of any provider that speaks OpenAI's protocol.
 
 ```py-sig
-def run(config: Config, session: Session, log: Path, minutes: float) -> Outcome
+def run(settings: Model, session: Session, log: Path, minutes: float, usd: float) -> Outcome
 ```
 
 ```requires
-config.agent.opencode is set, with a program, base URL, model and readable API key file
+settings.kind is opencode
 the session's directories are as Claude would have received them
 ```
 
@@ -21,9 +21,9 @@ its own errors (missing key, missing program, relay) become a failed Outcome, no
 
 ```test
 answer: (fake opencode stream) => answered with cost   # tests/test_opencode.py::test_run
-cap: (fake cost over session_usd) => failed and killed  # tests/test_opencode.py::test_cost_cap
+cap: (fake cost over usd) => failed and killed   # tests/test_opencode.py::test_cost_cap
 ```
 
 ## Implementation
 
-The Tinfoil key is read by warden and passed only in OpenCode's environment; the generated managed config has a random provider, agent and MCP server name per session. The request, cost cap and answer parsing are `watch.py`; the configuration is `opencode.py` and the sandbox is `sandbox.py`.
+The key is read by warden and passed only in OpenCode's environment. Without a key file the key is `none`: a server on this machine may want none, but OpenCode wants one for each provider. The request, cost cap and answer parsing are `watch.py`; the configuration is `opencode.py` and the sandbox is `sandbox.py`.

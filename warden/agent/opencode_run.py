@@ -1,4 +1,4 @@
-"""Runs one session on Tinfoil through OpenCode."""
+"""Runs one session on OpenCode, with a model of any provider that speaks OpenAI's protocol."""
 
 import json
 import os
@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from warden.agent import opencode, sandbox, watch
+from warden.agent.model import Model
 from warden.agent.outcome import Outcome
-from warden.config import Config
+from warden.agent.process import die_with_parent, kept
 
 if TYPE_CHECKING:
     from warden.agent.run import Session
@@ -23,8 +24,6 @@ RELAY = f"import sys; sys.path.insert(0, {str(ROOT)!r}); from warden.agent.relay
 
 def _start_relay(session: "Session", scratch: Path, name: str, base: dict[str, str],
                  log: Path) -> subprocess.Popen:
-    from warden.agent.run import die_with_parent
-
     stderr = log.open("ab")
     try:
         process = subprocess.Popen(
@@ -43,19 +42,18 @@ def _start_relay(session: "Session", scratch: Path, name: str, base: dict[str, s
     return process
 
 
-def run(config: Config, session: "Session", log: Path, minutes: float) -> Outcome:
+def run(settings: Model, session: "Session", log: Path, minutes: float, usd: float) -> Outcome:
     """One session, from the key file to the checked answer. Never raises for its own failures."""
-    from warden.agent.run import KEPT
-
-    settings, relay = config.agent.opencode, None
+    relay = None
     try:
-        key = settings.api_key_file.read_text().strip()
+        # A server on this machine may want none, but OpenCode refuses a provider without one.
+        key = settings.api_key_file.read_text().strip() if settings.api_key_file else "none"
         if not key:
             raise ValueError(f"the API key file {settings.api_key_file} is empty")
         program = shutil.which(settings.program)
         if program is None:
             raise OSError(f"cannot find {settings.program}")
-        base = {name: os.environ[name] for name in KEPT if name in os.environ}
+        base = kept()
         with tempfile.TemporaryDirectory(dir=log.parent) as scratch_name:
             scratch = Path(scratch_name)
             (scratch / "home").mkdir(mode=0o700)
@@ -70,7 +68,7 @@ def run(config: Config, session: "Session", log: Path, minutes: float) -> Outcom
                     relay = _start_relay(session, scratch, server, base, log)
                 command = sandbox.arguments(session, scratch, opencode.arguments(program, settings, provider, agent))
                 environment = sandbox.environment(base, key)
-                return watch.watch(config, session, command, environment, log, minutes)
+                return watch.watch(session, command, environment, log, minutes, usd)
             finally:
                 watch.stop(relay)
     except (OSError, ValueError) as error:

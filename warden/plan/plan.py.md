@@ -8,7 +8,7 @@ The planner: which jobs are worth an hour. Crashes do not pass through it, as th
 MOST = 3
 QUIET_HOURS = 6
 def due(conn, now: float) -> bool
-def plan(conn, config, program="claude") -> tuple[Outcome, list[int]]
+def plan(conn, config, program=None) -> tuple[Outcome, list[int]]
 ```
 
 ```requires

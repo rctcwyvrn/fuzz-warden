@@ -1,7 +1,8 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|agent|findings|daemon|crashes|status|tui|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|setup-agents|agent|findings|daemon|crashes|status|tui|drain|resume|soak"""
 
 import argparse
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from warden.cli.verify import verify
 from warden.config import load
 from warden.daemon import run
 from warden.report.report import place
+from warden.setup.setup import setup
 from warden.soak.soak import soak
 from warden.store.schema import open_store
 from warden.tui.screen import tui
@@ -48,6 +50,7 @@ def main() -> None:
         j.add_argument(name)
     w = commands.add_parser("jobs", help="what came of the agents' jobs; can describe unreported bugs")
     w.add_argument("number", nargs="?", type=int)
+    commands.add_parser("setup-agents", help="choose a primary and a fallback model for each agent")
     a = commands.add_parser("agent", help="work on the jobs, and judge what comes of it")
     a.add_argument("--once", action="store_true")
     f = commands.add_parser("findings", help="what triage decided; can describe unreported bugs")
@@ -66,6 +69,9 @@ def main() -> None:
     s.add_argument("--every-minutes", type=float, default=60)
     s.add_argument("--daemon-unit", default="warden-daemon.service")
     args = parser.parse_args()
+    if args.command == "setup-agents":
+        setup(args.config)
+        return
     config = load(args.config)
     match args.command:
         case "build":
@@ -84,6 +90,8 @@ def main() -> None:
             conn = open_store(config.state)
             print(jobs(conn, time.time()) if args.number is None else in_full(conn, args.number))
         case "agent":
+            if config.agent is None and sys.stdin.isatty() and setup(args.config):
+                config = load(args.config)
             agent(config, args.config, args.once)
         case "findings":
             print(listing(open_store(config.state), args.number))

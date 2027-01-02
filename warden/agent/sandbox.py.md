@@ -14,7 +14,7 @@ def arguments(session, scratch: Path, command: list[str]) -> list[str]
 ```requires
 scratch: a directory for this session's home and /etc/opencode
 base: the kept environment that Claude sessions get
-key: the Tinfoil API key read from config.agent.opencode.api_key_file
+key: the provider's, from the model's api_key_file
 ```
 
 ```ensures

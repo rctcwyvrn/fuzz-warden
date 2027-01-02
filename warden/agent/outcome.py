@@ -4,7 +4,7 @@ import json
 import re
 from dataclasses import dataclass
 
-LIMIT = re.compile(r"(usage|session|weekly|rate|opus|5-hour) limit|limit (reached|will reset)|hit your .*limit", re.IGNORECASE)
+LIMIT = re.compile(r"(usage|session|weekly|rate|opus|5-hour) limit|limit (reached|will reset)|hit your .*limit|\b429\b|too many requests|quota", re.IGNORECASE)
 
 
 @dataclass(frozen=True)

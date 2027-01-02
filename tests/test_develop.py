@@ -14,7 +14,8 @@ from warden.agent import run as running
 from warden.agent.outcome import Outcome
 from warden.build.attempt import attempt
 from warden.campaign.sandbox import sandbox
-from warden.config import OpenCode, load
+from warden.agent.model import Model, Price
+from warden.config import load
 from warden.develop.bench import Bench
 from warden.develop.develop import develop
 from warden.develop.tree import commit, export, git
@@ -170,8 +171,9 @@ def test_develop(harnesses, tmp_path):
 
 def test_next_model_starts_anew(harnesses, tmp_path, monkeypatch):
     settings, config, base = harnesses
-    other = OpenCode("opencode", "http://x/v1", "m", tmp_path / "key", False, 5)
-    config = dataclasses.replace(config, agent=dataclasses.replace(config.agent, opencode=other))
+    other = Model("opencode", "opencode", "m", "http://x/v1", None, Price(1, 1, 1), 5)
+    config = dataclasses.replace(config, agent=dataclasses.replace(
+        config.agent, models=config.agent.models | {"other": other}, roles=config.agent.roles | {"developer": ("claude", "other")}))
     conn = open_store(config.state)
     jobs.add(conn, "harness", "jsonaf", "a subject", "a goal", "some evidence")
     program = tmp_path / "claude"
@@ -180,14 +182,14 @@ def test_next_model_starts_anew(harnesses, tmp_path, monkeypatch):
     program.chmod(0o755)
     seen = []
 
-    def opencode(config, session, log, minutes):
+    def opencode(model, session, log, minutes, usd):
         readme = (session.directory / "harnesses/jsonaf/README.md").read_text()
         seen.append(("half" in readme.splitlines(), *(p.exists() for p in (
             session.directory / "harnesses/jsonaf/new.ml", session.also[0] / "new.ml", session.also[0]))))
         (session.directory / "harnesses/jsonaf/README.md").write_text(readme + "whole\n")
         return Outcome("answered", {"changed": True, "summary": "s", "facts": [], "suspects": []}, "")
 
-    monkeypatch.setattr(running, "run_opencode", opencode)
+    monkeypatch.setitem(running.RUNNERS, "opencode", opencode)
     job, number = jobs.begin(conn)
     got = develop(conn, config, settings, job, number, base, program=str(program))
     assert seen == [(False, False, False, True)]
@@ -198,6 +200,7 @@ def test_next_model_starts_anew(harnesses, tmp_path, monkeypatch):
 
 def test_turn(harnesses, tmp_path):
     settings, config, _ = harnesses
+    config = dataclasses.replace(config, agent=dataclasses.replace(config.agent, limit_pause_minutes=0))
     conn = open_store(config.state)
     assert turn(conn, config, settings) is None
     jobs.add(conn, "harness", "jsonaf", "a subject", "a goal", "some evidence")

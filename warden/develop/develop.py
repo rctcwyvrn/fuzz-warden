@@ -35,7 +35,7 @@ def task(job: sqlite3.Row, failures: list[sqlite3.Row], known: list[sqlite3.Row]
 
 
 def develop(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str,
-            program: str = "claude") -> Developed:
+            program: str | None = None) -> Developed:
     """[settings] is the file that [config] was read from. Needs to be `apart`."""
     outcome, space = at_bench(
         conn, config, settings, role="developer", package=job["package"], attempt=attempt, base=base, brief=BRIEF,

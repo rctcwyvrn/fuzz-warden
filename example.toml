@@ -29,12 +29,11 @@ args = ["-r0"]
 weight = 0.1
 args = ["-J"]
 
-# Only for `agent`, which improves the harnesses in `source`. Leave all of it out to only fuzz.
-# The model works on the login of whoever runs this, and shares its limits with them.
+# Only for `agent`, which improves the harnesses in `source`. Leave all of it out to only fuzz. `setup-agents` asks
+# which model each agent uses, and writes this part.
 [agent]
 branch = "agent"  # not main, until the gate has refused a set of bad changes
 cores = [7]  # for its test runs and the gate; campaigns go on meanwhile
-model = "opus"
 planner_sessions = 12
 worker_sessions = 16
 session_minutes = 60
@@ -43,14 +42,31 @@ limit_pause_minutes = 30
 # Optional: a copy of the branch elsewhere, pushed whenever it changes. Harnesses name known bugs: keep it private.
 # push_to = "git@github.com:somebody/harnesses.git"
 
-# Optional: another model to share the work. It sees the harnesses and their bugs, as Claude does.
-# [agent.opencode]
+# Any number of models. They see the harnesses and their bugs. This one works on the login of whoever runs it, and
+# shares its limits with them, unless there is an api_key_file.
+[agent.models.claude]
+kind = "claude-code"
+program = "claude"
+model = "opus"
+
+# Any provider that speaks OpenAI's protocol:
+# [agent.models.deepseek]
+# kind = "opencode"
 # program = "opencode"
+# model = "deepseek-v4-1-flash"
 # base_url = "http://localhost:3301/v1"
-# model = "deepseek-v4-1-flash"  # one with a price in warden/agent/opencode.py
-# api_key_file = "~/.config/fuzz-warden/key"
-# first = true  # Claude takes over if it fails, and alone does reviews and triage; false is the other way round
+# api_key_file = "~/.config/fuzz-warden/deepseek.key"  # may be left out if the server wants none
+# usd_per_million = { input = 0.6, output = 1.45, cached_input = 0.01 }
 # usd_a_day = 10
+
+# The primary model of each agent, and then, if you like, a fallback: ["claude", "deepseek"]
+[agent.roles]
+planner = ["claude"]
+developer = ["claude"]
+explorer = ["claude"]
+triage = ["claude"]
+reporter = ["claude"]
+reviewer = ["claude"]
 
 [packages.jsonaf]
 

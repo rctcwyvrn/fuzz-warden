@@ -1,25 +1,12 @@
-"""Which model works on a session, and which one takes over."""
+"""Which model works on a session, and which one takes over if it gives no answer."""
 
 import sqlite3
 
-from warden.agent.outcome import Outcome
+from warden.agent.allowance import rests
 from warden.config import Agent
 
-DAY = 24 * 3600
-# The reviewer must not be the model that wrote the change. Nothing checks what triage decides.
-ONLY_CLAUDE = ("reviewer", "triage")
-
-
-def costs(conn: sqlite3.Connection, now: float) -> list[tuple[float, float]]:
-    """When OpenCode's sessions of the last 24 hours ended, and what each cost. The oldest first."""
-    return [(row["at"], row["usd"]) for row in conn.execute(
-        "select at, json_extract(payload, '$.cost_usd') usd from events where kind = 'model_ended'"
-        " and json_extract(payload, '$.by') = 'opencode' and at > ? order by at", (now - DAY,))]
-
-
-def left(conn: sqlite3.Connection, agent: Agent, now: float) -> float:
-    """Of the day's dollars for OpenCode."""
-    return agent.opencode.usd_a_day - sum(usd for _, usd in costs(conn, now)) if agent.opencode else 0
+# Two failures shelve a job, so each model gets a first try. Not for triage, whose verdicts nothing checks.
+TAKE_TURNS = ("developer", "explorer", "reporter")
 
 
 def failed_before(conn: sqlite3.Connection, attempt: int | None) -> bool:
@@ -27,18 +14,22 @@ def failed_before(conn: sqlite3.Connection, attempt: int | None) -> bool:
                         " where now.id = ? and old.outcome = 'failed'", (attempt,)).fetchone() is not None
 
 
+def wrote(conn: sqlite3.Connection, attempt: int | None) -> str | None:
+    """The model whose change this attempt is about."""
+    row = conn.execute("select json_extract(payload, '$.by') name from events where kind = 'model_ended'"
+                       " and json_extract(payload, '$.outcome') = 'answered' and json_extract(payload, '$.session') in"
+                       " (select id from sessions where attempt_id = ? and role = 'developer') order by id desc limit 1",
+                       (attempt,)).fetchone()
+    return row and row["name"]
+
+
 def order(conn: sqlite3.Connection, agent: Agent, role: str, attempt: int | None, now: float) -> tuple[str, ...]:
-    if role in ONLY_CLAUDE or left(conn, agent, now) <= 0:
-        return ("claude",)
-    # Two failures shelve a job, so each model gets a try.
-    if agent.opencode.first and not failed_before(conn, attempt):
-        return ("opencode", "claude")
-    return ("claude", "opencode")
-
-
-def takes_over(by: str, role: str, outcome: Outcome) -> bool:
-    """If the other model should try, after [by] has."""
-    if outcome.kind == "answered":
-        return False
-    # Claude refuses some questions of the reverse engineer, which looks like any failure.
-    return by == "opencode" or outcome.kind == "limited" or role == "explorer"
+    """Without those that rest, so there may be none."""
+    names = agent.roles[role]
+    if role == "reviewer":
+        # Nobody should review their own change if somebody else can.
+        writer = wrote(conn, attempt)
+        names = sorted(names, key=lambda name: name == writer)
+    elif role in TAKE_TURNS and failed_before(conn, attempt):
+        names = names[::-1]
+    return tuple(name for name in names if not rests(conn, agent, name, now))

@@ -40,6 +40,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     gate HEAD [--base B]                     # may this change to the harnesses be merged? Merges nothing
     job PACKAGE SUBJECT GOAL EVIDENCE        # add a job for the agent
     jobs [NUMBER]                            # what came of them, and what waits
+    setup-agents                             # choose a primary and a fallback model for each agent
     agent [--once]                           # work on the jobs, and merge what passes
     findings [NUMBER]                        # what triage decided
     daemon [--hours H]                       # needs `build` first
@@ -111,12 +112,13 @@ The harness repository describes the unpatched libraries in `nix/stock.nix`. Nob
 
 - Each has a `brief.md`, its system prompt. The briefs, the gate's rules and the harness repository's CLAUDE.md must
   agree: agents are refused for following one against the other.
-- A session runs on Claude Code, or on OpenCode with a model on Tinfoil if `[agent.opencode]` is set (`agent/order.py`).
-  With `first = true` OpenCode starts, and Claude takes over when it gives no usable answer, in a new workspace
-  (`Session.reset`). A job that failed once starts with Claude. The reviewer and triage only ever run on Claude: the first
-  must not be the model that wrote the change, and nothing checks the second.
-- While Claude is limited, a change that passed the gate waits up to 6 hours for its review, and triage is passed over.
-  `usd_a_day` caps what OpenCode's sessions cost; after that the agents pause.
+- `[agent.models.*]` are the models: Claude Code, or OpenCode with any provider that speaks OpenAI's protocol
+  (`agent/model.py`). `[agent.roles]` gives each agent a primary model and perhaps a fallback, which takes over, in a new
+  workspace (`Session.reset`), when there is no usable answer. `setup-agents` (`setup/`) asks for them.
+- A job that failed once starts with the fallback. A reviewer that did not write the change goes first, and with only one
+  model it is a session of its own (`agent/order.py`). Nothing checks triage, so give it the best model.
+- A model that hit a limit, or has cost `usd_a_day`, rests, and only agents without another one wait (`agent/allowance.py`).
+  A change that passed the gate waits up to 6 hours for its review.
 - OpenCode runs in bubblewrap with only the session's directories and a managed config; warden's MCP server stays outside
   and is bridged by a socket (`agent/relay.py`). The answer is parsed from the last text step and checked against the
   session's schema, and costs come from OpenCode's `step_finish`.

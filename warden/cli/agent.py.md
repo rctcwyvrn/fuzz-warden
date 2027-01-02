@@ -5,7 +5,7 @@ name: agent
 `warden agent` is the loop of all agents. `warden job` adds a job by hand.
 
 ```py-sig
-def step(conn, config: Config, settings: Path, program="claude") -> tuple[str, float]
+def step(conn, config: Config, settings: Path, program=None) -> tuple[str, float]
 def agent(config: Config, settings: Path, once: bool) -> None
 def add_job(config: Config, package: str, subject: str, goal: str, evidence: str) -> None
 ```

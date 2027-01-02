@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 
 from warden.agent import schema as answers
-from warden.agent.outcome import Outcome
-from warden.config import Config
+from warden.agent.outcome import LIMIT, Outcome
+from warden.agent.process import die_with_parent
 
 
 class Events:
@@ -39,6 +39,10 @@ class Events:
             case "error":
                 self.error = str(message.get("error") or message)[:500]
 
+    def limited(self) -> bool:
+        """By the provider. Only errors count, as a model can write about limits."""
+        return self.error is not None and LIMIT.search(self.error) is not None
+
 
 def stop(process: subprocess.Popen | None) -> None:
     if process is None:
@@ -53,12 +57,10 @@ def stop(process: subprocess.Popen | None) -> None:
         pass
 
 
-def watch(config: Config, session, command: list[str], env: dict[str, str], log: Path,
-          minutes: float) -> Outcome:
+def watch(session, command: list[str], env: dict[str, str], log: Path, minutes: float,
+          limit: float) -> Outcome:
     """Feeds the task, reads JSON events, enforces time and cost, and turns the last answer into an Outcome."""
-    from warden.agent.run import die_with_parent
-
-    events, limit = Events(), config.agent.session_usd
+    events = Events()
     task, sent, buffer = session.task.encode(), 0, b""
     error = over = None
     with log.open("ab") as out:
@@ -133,12 +135,12 @@ def watch(config: Config, session, command: list[str], env: dict[str, str], log:
     if over is not None:
         return Outcome("failed", None, over, events.cost)
     if error is not None:
-        return Outcome("failed", None, error[:1000], events.cost)
+        return Outcome("limited" if events.limited() else "failed", None, error[:1000], events.cost)
     try:
         value = answers.answer(session.schema, events.text)
     except ValueError as wrong:
         detail = events.error or str(wrong)
         if events.last and events.last[:60] not in detail:
             detail = f"{detail}; last line: {events.last[:500]}"
-        return Outcome("failed", None, detail[:1000], events.cost)
+        return Outcome("limited" if events.limited() else "failed", None, detail[:1000], events.cost)
     return Outcome("answered", value, "", events.cost)

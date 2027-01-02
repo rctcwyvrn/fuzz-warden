@@ -8,7 +8,7 @@ The developer, the reverse engineer and triage all look at one package with the 
 def listed(**fields: dict) -> dict
 def sweep(prefix: str) -> None
 def at_bench(conn, config: Config, settings: Path, *, role: str, package: str, attempt: int, base: str, brief: Path,
-             task: Callable[[Workspace], str], schema: dict, writes: bool, saved=(), program="claude") -> tuple[Outcome, Workspace | None]
+             task: Callable[[Workspace], str], schema: dict, writes: bool, saved=(), program=None) -> tuple[Outcome, Workspace | None]
 ```
 
 ```requires

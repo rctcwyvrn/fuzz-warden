@@ -77,7 +77,7 @@ def keep(config: Config, finding: sqlite3.Row, desk: Desk, verdict: Verdict | No
 
 
 def report(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str,
-           program: str = "claude") -> Came:
+           program: str | None = None) -> Came:
     del settings
     found = re.fullmatch(r"finding (\d+)", job["subject"])
     finding = conn.execute("select * from findings where id = ?", (int(found[1]),)).fetchone()

@@ -86,7 +86,7 @@ def test_facts_expire(conn):
 
 @pytest.mark.parametrize("writes,files", [(False, "Read,Glob,Grep"), (True, "Read,Glob,Grep,Edit,Write")])
 def test_command_has_no_shell(writes, files):
-    args = command(CONFIG.agent, system=Path("s"), servers=Path("m"), schema={}, tools=["build"], writes=writes)
+    args = command(CONFIG.agent.models["claude"], 10, system=Path("s"), servers=Path("m"), schema={}, tools=["build"], writes=writes)
     assert args[args.index("--tools") + 1] == files
     assert args[args.index("--allowed-tools") + 1] == files + ",mcp__warden__build"
     assert {"--restricted", "--strict-mcp-config"} < set(args) and args[args.index("--setting-sources") + 1] == ""
@@ -125,9 +125,9 @@ def test_budget(conn):
     session("triage", 3600)
     assert wait(conn, agent, "developer", now) == pytest.approx(DAY - 7200)
     assert wait(conn, agent, "planner", now) == 0
-    session("planner", 120, "limited")
+    record(conn, "model_ended", session=1, by="claude", outcome="limited", cost_usd=0)
     more = dataclasses.replace(agent, planner_sessions=9, worker_sessions=9)
-    assert wait(conn, more, "developer", now) == pytest.approx(60 * agent.limit_pause_minutes - 60)
+    assert wait(conn, more, "developer", now) == pytest.approx(60 * agent.limit_pause_minutes, abs=5)
 
 
 def program(tmp_path, text):

@@ -5,9 +5,10 @@ name: turn
 One attempt at one job, whatever kind it is.
 
 ```py-sig
-def reviewed(conn, config, attempt: int, base: str, head: str, program: str) -> Review
-def harness(conn, config, settings: Path, job, attempt: int, base: str, program="claude") -> Came
-def turn(conn, config: Config, settings: Path, program: str = "claude") -> str | None
+def reviewed(conn, config, attempt: int, base: str, head: str, program: str | None) -> Review
+ROLE: dict[str, str]  # by kind of job
+def harness(conn, config, settings: Path, job, attempt: int, base: str, program=None) -> Came
+def turn(conn, config: Config, settings: Path, program: str | None = None) -> str | None
 ```
 
 ```requires
@@ -32,4 +33,4 @@ waits: (the reviewer is limited, then answers) => succeeded, and developed once 
 
 The review comes last, as the gate refuses more and costs no session.
 
-Nothing else of the agents' runs while a change waits for its review. An interrupted job starts from nothing, so without the wait the other model could write the same change again and again while Claude is limited. For the same reason triage, which needs Claude too, is passed over while it rests.
+Nothing else of the agents' runs while a change waits for its review. An interrupted job starts from nothing, so without the wait the same change could be written again and again while the reviewer is limited. Jobs of an agent whose models all rest are passed over.

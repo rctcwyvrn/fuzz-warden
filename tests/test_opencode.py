@@ -1,4 +1,4 @@
-"""Sessions on Tinfoil through OpenCode: config, schema, sandbox, relay and a session with stand-ins."""
+"""Sessions on OpenCode: config, schema, sandbox, relay and a session with stand-ins."""
 
 import dataclasses
 import json
@@ -13,14 +13,11 @@ from pathlib import Path
 import pytest
 
 from warden.agent import opencode, opencode_run, relay, sandbox, schema
-from warden.agent.budget import claude_rests, wait
-from warden.agent.order import left, order, takes_over
-from warden.agent.outcome import Outcome
+from warden.agent.allowance import left
+from warden.agent.model import Model, Price
 from warden.agent.run import Session, run
-from warden.config import OpenCode, load
-from warden.store.events import record
+from warden.config import load
 from warden.store.schema import open_store
-from warden.work import jobs
 
 CONFIG = load(Path(__file__).parent.parent / "example.toml")
 
@@ -42,79 +39,15 @@ def test_answer():
             schema.answer(shape, bad)
 
 
-def test_takes_over():
-    failed, limited, answered = (Outcome(k, None, "") for k in ("failed", "limited", "answered"))
-    for role in ("planner", "developer", "explorer", "reporter"):
-        assert takes_over("opencode", role, failed) and takes_over("claude", role, limited)
-        assert not takes_over("opencode", role, answered) and not takes_over("claude", role, answered)
-    assert takes_over("claude", "explorer", failed) and not takes_over("claude", "developer", failed)
+def settings(tmp_path, program="opencode", usd=100.0):
+    return Model("opencode", str(program), "deepseek-v4-1-flash", "http://x/v1", tmp_path / "key", Price(0.6, 1.45, 0.01), usd)
 
 
-def settings(tmp_path, program="opencode", first=False, usd=100.0):
-    return OpenCode(str(program), "http://x/v1", "deepseek-v4-1-flash", tmp_path / "key", first, usd)
-
-
-def spend(conn, usd, by="opencode"):
-    record(conn, "model_ended", session=1, by=by, cost_usd=usd)
-
-
-def test_order(tmp_path):
-    conn, now = open_store(tmp_path), time.time() + 1
-    alone = dataclasses.replace(CONFIG.agent, opencode=None)
-    second, first = (dataclasses.replace(alone, opencode=settings(tmp_path, first=f, usd=5.0)) for f in (False, True))
-    jobs.add(conn, "harness", "jsonaf", "s", "g", "e")
-    _, attempt = jobs.begin(conn)
-    assert order(conn, alone, "developer", attempt, now) == ("claude",)
-    assert order(conn, second, "developer", attempt, now) == ("claude", "opencode")
-    for role in ("planner", "developer", "explorer", "reporter"):
-        assert order(conn, first, role, attempt, now) == ("opencode", "claude")
-    assert order(conn, first, "planner", None, now) == ("opencode", "claude")
-    for role in ("reviewer", "triage"):
-        assert order(conn, first, role, attempt, now) == order(conn, second, role, attempt, now) == ("claude",)
-    jobs.end(conn, attempt, "interrupted", "stopped")
-    _, attempt = jobs.begin(conn)
-    assert order(conn, first, "developer", attempt, now) == ("opencode", "claude")
-    jobs.end(conn, attempt, "failed", "refused")
-    _, attempt = jobs.begin(conn)
-    assert order(conn, first, "developer", attempt, now) == ("claude", "opencode")
-    spend(conn, 3.0)
-    spend(conn, 50.0, by="claude")
-    assert left(conn, first, now) == pytest.approx(2)
-    assert wait(conn, first, "developer", now) == 0
-    spend(conn, 2.5)
-    assert order(conn, first, "planner", None, now) == ("claude",)
-    # Until the first of the two is a day old, as 2.5 are less than 5.
-    assert wait(conn, first, "planner", now) == pytest.approx(24 * 3600, abs=5)
-    assert wait(conn, second, "developer", now) == 0
-
-
-def test_claude_rests(tmp_path):
-    """Triage has to wait for Claude, and nothing else has to."""
-    conn, now = open_store(tmp_path), time.time()
-    alone = dataclasses.replace(CONFIG.agent, opencode=None, worker_sessions=2)
-    both = dataclasses.replace(alone, opencode=settings(tmp_path, first=True))
-    for ago in (300, 200, 100):
-        conn.execute("insert into sessions (role, started_at, ended_at, outcome) values ('triage', ?, ?, 'limited')",
-                     (now - ago, now - ago + 1))
-    assert claude_rests(conn, both, now) and not claude_rests(conn, both, now + 3600) and not claude_rests(conn, alone, now)
-    assert wait(conn, both, "worker", now) == 0 and wait(conn, alone, "worker", now) > 0
-    for kind in ("triage", "harness"):
-        jobs.add(conn, kind, "jsonaf", kind, "g", "e")
-    assert jobs.begin(conn, "triage")[0]["kind"] == "harness" and jobs.begin(conn, "triage") is None
-    assert jobs.begin(conn)[0]["kind"] == "triage"
-
-
-def test_settings(tmp_path):
-    text = (Path(__file__).parent.parent / "example.toml").read_text()
-    (tmp_path / "w.toml").write_text(text + '\n[agent.opencode]\nprogram = "opencode"\n'
-                                        'base_url = "http://x/v1"\nmodel = "deepseek-v4-1-flash"\n'
-                                        'api_key_file = "~/k"\nfirst = true\nusd_a_day = 5\n')
-    got = load(tmp_path / "w.toml").agent.opencode
-    assert got == OpenCode("opencode", "http://x/v1", "deepseek-v4-1-flash", Path("~/k").expanduser(), True, 5)
-    (tmp_path / "w.toml").write_text(text + '\n[agent.opencode]\nprogram = "opencode"\nbase_url = "x"\n'
-                                        'model = "m"\napi_key_file = "k"\nfirst = true\nusd_a_day = 5\nextra = 1\n')
-    with pytest.raises(TypeError):
-        load(tmp_path / "w.toml")
+def both(tmp_path, program, *names, **more):
+    """The example's settings, with Claude and OpenCode for the developer in this order."""
+    agent = dataclasses.replace(CONFIG.agent, models=CONFIG.agent.models | {"other": settings(tmp_path, program)},
+                                roles=CONFIG.agent.roles | {"developer": names}, session_minutes=1, **more)
+    return dataclasses.replace(CONFIG, state=tmp_path, agent=agent)
 
 
 def session(tmp_path, writes=True, tools=("build",), server=(), also=()):
@@ -162,7 +95,7 @@ def test_sandbox_arguments(tmp_path):
         assert args[at - 1] == flag
         assert "--chdir" in args and args[-3:] == ["--", "opencode", "run"]
     env = sandbox.environment({"PATH": "/bin", "SECRET": "no", "HOME": "/home/x"}, "tf_key")
-    assert env["HOME"] == "/home/warden" and env["TINFOIL_API_KEY"] == "tf_key" and "SECRET" not in env
+    assert env["HOME"] == "/home/warden" and env["WARDEN_MODEL_KEY"] == "tf_key" and "SECRET" not in env
 
 
 def test_relay(tmp_path):
@@ -203,16 +136,14 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"text","part":{"text":"
     key = tmp_path / "key"
     key.write_text("tf_key\n")
     chosen = settings(tmp_path, program)
-    config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_usd=10))
     log = tmp_path / "session.jsonl"
-    got = opencode_run.run(config, session(tmp_path), log, 1.0)
+    got = opencode_run.run(chosen, session(tmp_path), log, 1.0, 10)
     assert got.kind == "answered" and got.answer == {"ok": True} and got.cost_usd == pytest.approx(0.25)
     assert (tmp_path / "task").read_text() == "the task"
     env = (tmp_path / "environment").read_text()
-    assert "TINFOIL_API_KEY=tf_key" in env and "HOME=/home/warden" in env
+    assert "WARDEN_MODEL_KEY=tf_key" in env and "HOME=/home/warden" in env
     managed = json.loads((tmp_path / "managed.json").read_text())
-    assert managed["model"].startswith("tinfoil")
+    assert managed["model"].startswith("provider")
     assert "tf_key" not in (tmp_path / "managed.json").read_text()
     assert "ok" in log.read_text()
 
@@ -238,9 +169,7 @@ print(json.dumps({"type": "step_finish", "part": {"cost": 0.1}}))
     key = tmp_path / "key"
     key.write_text("tf_key")
     chosen = settings(tmp_path, program)
-    config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_usd=10))
-    got = opencode_run.run(config, session(tmp_path, server=server), tmp_path / "session.jsonl", 1.0)
+    got = opencode_run.run(chosen, session(tmp_path, server=server), tmp_path / "session.jsonl", 1.0, 10)
     assert got.kind == "answered" and got.answer == {"ok": True}, (got, (tmp_path / "session.jsonl").read_text())
     assert json.loads((tmp_path / "received").read_text())["id"] == 1
 
@@ -255,9 +184,7 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"text","part":{"text":"
 """)
     key = tmp_path / "key"
     key.write_text("tf_key")
-    chosen = settings(tmp_path, opencode_standin)
-    config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_minutes=1))
+    config = both(tmp_path, opencode_standin, "claude", "other")
     conn = open_store(tmp_path)
     (tmp_path / "half").write_text("a half-made change")
     fresh = dataclasses.replace(session(tmp_path), reset=(tmp_path / "half").unlink)
@@ -279,18 +206,26 @@ printf '%s\n' '{"type":"step_start","part":{}}' '{"type":"step_finish","part":{"
     key = tmp_path / "key"
     key.write_text("tf_key")
     chosen = settings(tmp_path, program)
-    config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen, session_usd=1))
-    got = opencode_run.run(config, session(tmp_path), tmp_path / "session.jsonl", 1.0)
+    got = opencode_run.run(chosen, session(tmp_path), tmp_path / "session.jsonl", 1.0, 1)
     assert got.kind == "failed" and "exceeds" in got.detail and got.cost_usd == pytest.approx(2.5)
 
 
 def test_missing_key(tmp_path):
     chosen = dataclasses.replace(settings(tmp_path), api_key_file=tmp_path / "missing")
-    config = dataclasses.replace(CONFIG, state=tmp_path,
-                                 agent=dataclasses.replace(CONFIG.agent, opencode=chosen))
-    got = opencode_run.run(config, session(tmp_path), tmp_path / "session.jsonl", 1.0)
+    got = opencode_run.run(chosen, session(tmp_path), tmp_path / "session.jsonl", 1.0, 10)
     assert got.kind == "failed" and "missing" in got.detail
+
+
+def test_provider_limit(tmp_path):
+    """Waiting helps, so it is not the job's fault. What the model writes about limits does not count."""
+    def said(*lines):
+        text = "\n".join(json.dumps(line) for line in lines)
+        program = executable(tmp_path / "opencode", f"#!/bin/sh\ncat > /dev/null\ncat <<'END'\n{text}\nEND\n")
+        (tmp_path / "key").write_text("k")
+        return opencode_run.run(settings(tmp_path, program), session(tmp_path), tmp_path / "session.jsonl", 1.0, 10).kind
+    assert said({"type": "error", "error": {"status": 429}}) == "limited"
+    assert said({"type": "error", "error": "no such model"}) == "failed"
+    assert said({"type": "text", "part": {"text": "the rate limit was reached"}}) == "failed"
 
 
 def test_claude_takes_over(tmp_path):
@@ -302,22 +237,17 @@ def test_claude_takes_over(tmp_path):
     def claude(**more):
         message = json.dumps({"type": "result", "is_error": False, "total_cost_usd": 0.5} | more)
         return str(executable(tmp_path / "claude", f"#!/bin/sh\ncat > /dev/null\necho '{message}'\n"))
-    config = dataclasses.replace(CONFIG, state=tmp_path, agent=dataclasses.replace(
-        CONFIG.agent, session_minutes=1, opencode=settings(tmp_path, other, first=True)))
+    config = both(tmp_path, other, "other", "claude")
     conn = open_store(tmp_path)
     (tmp_path / "half").write_text("a half-made change")
     fresh = dataclasses.replace(session(tmp_path), reset=(tmp_path / "half").unlink)
     got = run(conn, config, fresh, program=claude(structured_output={"ok": True}))
     assert got.kind == "answered" and got.answer == {"ok": True} and got.cost_usd == pytest.approx(0.75)
     assert not (tmp_path / "half").exists()
-    assert left(conn, config.agent, time.time() + 1) == pytest.approx(99.75)
+    assert left(conn, config.agent, "other", time.time() + 1) == pytest.approx(99.75)
     # A limit is not the job's fault, also if OpenCode has failed before it.
     got = run(conn, config, session(tmp_path), program=claude(is_error=True, api_error_status=429))
-    assert got.kind == "limited" and "opencode:" in got.detail and "claude:" in got.detail
+    assert got.kind == "limited" and "other:" in got.detail and "claude:" in got.detail
+    # Claude rests now, and is not asked again.
     got = run(conn, config, session(tmp_path), program=claude(is_error=True, result="broken"))
-    assert got.kind == "failed"
-
-
-def test_price_is_known(tmp_path):
-    with pytest.raises(ValueError, match="no price"):
-        opencode.document(session(tmp_path), dataclasses.replace(settings(tmp_path), model="another"), 1)
+    assert got.kind == "failed" and "claude" not in got.detail

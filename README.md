@@ -38,16 +38,17 @@ The state directory can hold bugs that nobody has reported: keep it private.
 They plan jobs, change harnesses, judge crashes, and write up bugs of the libraries, so far only of those in OCaml. They
 run beside the daemon:
 
+    python -m warden --config FILE setup-agents   # choose a primary and a fallback model for each
     python -m warden --config FILE agent          # work until stopped
     python -m warden --config FILE jobs [N]       # what came of their jobs, and what waits
     python -m warden --config FILE findings [N]   # what they think of the crashes
     python -m warden --config FILE job PACKAGE SUBJECT GOAL EVIDENCE    # give them one
 
-- They need the `[agent]` part of the settings, and `source` has to be a repository of your own harnesses.
-- They need [Claude Code](https://claude.com/claude-code), logged in, and use up its limits. The settings say how many
-  sessions a day they may start. Another model can do most of the work through OpenCode, and leave Claude the
-  reviews and the crashes.
-- They see the harnesses, the libraries and the crashes, so the company behind the model does too.
+- `source` has to be a repository of your own harnesses. The setup writes the `[agent]` part of the settings.
+- Each agent can use another model: [Claude Code](https://claude.com/claude-code), with its login or a key, or through
+  OpenCode any provider that speaks OpenAI's protocol, also one on your own machine. They use up its limits, or
+  money. The settings say how many sessions a day they may start, and what a provider may cost.
+- They see the harnesses, the libraries and the crashes, so the companies behind the models do too.
 - They have no shell. A change has to pass measurements that no model has a say in, and then a review in a
   session of its own.
 - What passes goes to a branch of its own, and is reverted if it does harm. Nothing is pushed, and nobody is contacted.

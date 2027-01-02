@@ -33,7 +33,7 @@ def sweep(prefix: str) -> None:
 
 def at_bench(conn: sqlite3.Connection, config: Config, settings: Path, *, role: str, package: str, attempt: int,
              base: str, brief: Path, task: Callable[[Workspace], str], schema: dict, writes: bool,
-             saved: Sequence[Path] = (), program: str = "claude") -> tuple[Outcome, Workspace | None]:
+             saved: Sequence[Path] = (), program: str | None = None) -> tuple[Outcome, Workspace | None]:
     """[settings] is the file that [config] was read from. Needs to be `apart`."""
     home, prefix = config.state / "attempts" / str(attempt), f"{config.unit_prefix}-attempt{attempt}"
     built = build(config.source, base, package, config.state / "attempts" / "roots" / str(attempt))

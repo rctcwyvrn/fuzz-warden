@@ -7,7 +7,7 @@ Most failures are the harness's fault, and a wrong claim against a library costs
 ```py-sig
 def group_of(conn, job) -> tuple[int | None, sqlite3.Row | None]
 def task(conn, job, library: Path, saved: list[Path]) -> str
-def triage(conn, config, settings: Path, job, attempt: int, base: str, program="claude") -> Came
+def triage(conn, config, settings: Path, job, attempt: int, base: str, program=None) -> Came
 ```
 
 ```requires

@@ -2,6 +2,7 @@
 
 import sqlite3
 import time
+from collections.abc import Sequence
 from contextlib import contextmanager
 
 from warden.store.events import record
@@ -33,10 +34,10 @@ def add(conn: sqlite3.Connection, kind: str, package: str, subject: str, goal: s
         return number
 
 
-def begin(conn: sqlite3.Connection, without: str = "") -> tuple[sqlite3.Row, int] | None:
-    """The job that waits longest and is not of the kind [without], and the number of the new attempt."""
+def begin(conn: sqlite3.Connection, without: Sequence[str] = ()) -> tuple[sqlite3.Row, int] | None:
+    """The job that waits longest and is of no kind in [without], and the number of the new attempt."""
     with transaction(conn):
-        job = conn.execute("select * from jobs where state = 'waiting' and kind != ? order by id limit 1", (without,)).fetchone()
+        job = conn.execute(f"select * from jobs where state = 'waiting' and kind not in ({', '.join('?' * len(without))}) order by id limit 1", tuple(without)).fetchone()
         if job is None:
             return None
         conn.execute("update jobs set state = 'running' where id = ?", (job["id"],))

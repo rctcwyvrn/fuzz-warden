@@ -20,7 +20,7 @@ from warden.work import jobs
 MINUTES = 10
 
 
-def step(conn: sqlite3.Connection, config: Config, settings: Path, program: str = "claude") -> tuple[str, float]:
+def step(conn: sqlite3.Connection, config: Config, settings: Path, program: str | None = None) -> tuple[str, float]:
     """Plans if need be, then one job. Returns what came of it, and for how long there is nothing to do."""
     crashes(config, MINUTES, config.cores[0])
     queue(conn, config)
@@ -40,7 +40,7 @@ def step(conn: sqlite3.Connection, config: Config, settings: Path, program: str 
 
 def agent(config: Config, settings: Path, once: bool) -> None:
     if config.agent is None:
-        raise SystemExit("the settings have no [agent]")
+        raise SystemExit("the settings have no [agent]: run `warden setup-agents`")
     with apart(config) as mine:
         conn = open_store(mine.state)
         jobs.recover(conn)

@@ -32,7 +32,7 @@ def task(conn: sqlite3.Connection, job: sqlite3.Row, base: str, library: Path) -
 
 
 def explore(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlite3.Row, attempt: int, base: str,
-            program: str = "claude") -> Came:
+            program: str | None = None) -> Came:
     package = job["package"]
     outcome, _ = at_bench(
         conn, config, settings, role="explorer", package=package, attempt=attempt, base=base, brief=BRIEF,

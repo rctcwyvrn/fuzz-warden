@@ -5,7 +5,7 @@ name: command
 What a session may do is decided here, by what it is given: file tools for its own directory, and warden's tools. It has no shell.
 
 ```py-sig
-def command(agent: Agent, *, system: Path, servers: Path, schema: dict, tools: Sequence[str], writes: bool, also: Sequence[Path] = (), program: str = "claude") -> list[str]
+def command(model: Model, usd: float, *, system: Path, servers: Path, schema: dict, tools: Sequence[str], writes: bool, also: Sequence[Path] = ()) -> list[str]
 ```
 
 ```requires

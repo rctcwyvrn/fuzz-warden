@@ -7,7 +7,7 @@ The gate measures, and so it misses a check that was weakened where no planted b
 ```py-sig
 @dataclass(frozen=True)
 class Review: outcome: Outcome; objections: list[str]; passes: bool
-def review(conn: sqlite3.Connection, config: Config, attempt: int, base: str, head: str, program: str = "claude") -> Review
+def review(conn: sqlite3.Connection, config: Config, attempt: int, base: str, head: str, program: str | None = None) -> Review
 ```
 
 ```requires

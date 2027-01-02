@@ -12,6 +12,8 @@ Example settings, to be copied. The tests read them too.
 
 Real settings for private harnesses do not belong here: this repository is public, and a limit for one harness would need a commit in it. Clover's are in the infra repository.
 
+`[agent.models.*]` and `[agent.roles]` are what `setup-agents` writes. The example has one model, so that it works wherever Claude Code is logged in.
+
 `[agent]` holds first guesses: what a session costs in practice is not measured yet. `-J` has a small weight: a talk by AFL++'s maintainer reports no bug that it helped to find.
 
 ## Assertions

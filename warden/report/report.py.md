@@ -11,7 +11,7 @@ def can_show(conn, package: str) -> bool
 def queue(conn, package: str, finding: int) -> None
 def heading(title: str, verdict: Verdict | None) -> str
 def keep(config, finding: sqlite3.Row, desk: Desk, verdict: Verdict | None) -> Path
-def report(conn, config, settings: Path, job, attempt: int, base: str, program="claude") -> Came
+def report(conn, config, settings: Path, job, attempt: int, base: str, program=None) -> Came
 ```
 
 ```requires

@@ -7,7 +7,7 @@ The reverse engineer. Coverage shows what is not reached; only reading shows wha
 ```py-sig
 MOST = 6
 def task(conn, job, base: str, library: Path) -> str
-def explore(conn, config, settings: Path, job, attempt: int, base: str, program="claude") -> Came
+def explore(conn, config, settings: Path, job, attempt: int, base: str, program=None) -> Came
 ```
 
 ```requires

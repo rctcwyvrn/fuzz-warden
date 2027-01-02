@@ -2,30 +2,29 @@
 name: order
 ---
 
-Decides who works on a session. OpenCode's model spares the login's limits, and Claude checks what it made.
+Decides who works on a session, and who takes over if there is no answer.
 
 ```py-sig
-ONLY_CLAUDE: tuple[str, ...]
-def costs(conn, now: float) -> list[tuple[float, float]]
-def left(conn, agent: Agent, now: float) -> float
+TAKE_TURNS: tuple[str, ...]
 def failed_before(conn, attempt: int | None) -> bool
+def wrote(conn, attempt: int | None) -> str | None
 def order(conn, agent: Agent, role: str, attempt: int | None, now: float) -> tuple[str, ...]
-def takes_over(by: str, role: str, outcome: Outcome) -> bool
 ```
 
 ```ensures
-without [agent.opencode], and for the roles in ONLY_CLAUDE, Claude works alone
-with `first`, OpenCode starts, except on a job that has failed before: there Claude does
-Claude takes over whenever OpenCode gives no usable answer; OpenCode takes over when Claude is limited, or failed as the reverse engineer
-once the day's dollars are spent, OpenCode starts nothing
+the primary model of the role comes first, and then the fallback
+models that rest are left out, so there may be none
+on a job that has failed before, the fallback starts, for the roles in TAKE_TURNS
+a reviewer that did not write the change comes before the one that did
 ```
 
 ```test
-order: (roles, first, an earlier failure, no money left) => who works   # tests/test_opencode.py::test_order
+order: (roles, an earlier failure) => who works   # tests/test_models.py::test_primary_then_fallback
+reviewer: (the writer is the primary) => the other one first   # tests/test_models.py::test_nobody_reviews_their_own_change
 ```
 
 ## Implementation
 
 Interrupted attempts do not count as failures here either, so after one the same model starts again.
 
-Costs come from the events that `run.py` records when a model is done. What a session cost that warden did not live to see the end of is missing.
+If the only other reviewer rests or there is none, the writer's model reviews, in a new session that does not see the first. Triage keeps its order, as nothing checks its verdicts.

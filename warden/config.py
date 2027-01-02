@@ -4,6 +4,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from warden.agent.model import Model, models, roles
+
 # afl-fuzz's options that do nothing unless the fuzzer was built for them, as INTERFACE.md names them.
 ABILITIES = {"-J": "state", "-r0": "values"}
 
@@ -26,27 +28,17 @@ class Package:
 
 
 @dataclass(frozen=True)
-class OpenCode:
-    program: str  # opencode, or a path to it
-    base_url: str
-    model: str
-    api_key_file: Path  # holds the Tinfoil key; kept outside the repository
-    first: bool  # it starts, and Claude takes over; otherwise the other way round
-    usd_a_day: float  # in any 24 hours; then the agents pause
-
-
-@dataclass(frozen=True)
 class Agent:
-    model: str
+    models: dict[str, Model]
+    roles: dict[str, tuple[str, ...]]  # the primary model of each, and then the fallback
     planner_sessions: int  # in 24 hours
     worker_sessions: int  # in 24 hours, of all other roles together, except reviewers
     session_minutes: float
-    session_usd: float  # as Claude Code counts it, also on a subscription
-    limit_pause_minutes: float  # after the account's own limit was hit
+    session_usd: float  # for each model; Claude Code counts it also on a subscription
+    limit_pause_minutes: float  # of a model whose account hit a limit
     cores: tuple[int, ...]  # besides those of the daemon
     branch: str  # where accepted changes go; brought up to date with main
     push_to: str | None = None  # a private repository that gets the branch whenever it changes; see merge/push.py
-    opencode: OpenCode | None = None  # another model, which shares the work with Claude; see agent/order.py
 
 
 @dataclass(frozen=True)
@@ -90,12 +82,10 @@ def load(path: Path) -> Config:
     agent = None
     if "agent" in raw:
         settings = raw.pop("agent")
-        opencode = settings.pop("opencode", None)
-        if opencode is not None:
-            opencode = OpenCode(**opencode | {"api_key_file": Path(opencode["api_key_file"]).expanduser()})
-            if opencode.usd_a_day <= 0:
-                raise ValueError("usd_a_day of [agent.opencode] has to be more than 0")
-        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "opencode": opencode})
+        if settings.keys() & {"model", "opencode"} or not settings.keys() >= {"models", "roles"}:
+            raise ValueError("[agent] does not say which model each agent uses: run `warden setup-agents`")
+        known = models(settings["models"])
+        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "models": known, "roles": roles(settings["roles"], known)})
         if not agent.cores or len(set(agent.cores)) != len(agent.cores) or set(agent.cores) & set(raw["cores"]):
             raise ValueError("the agent needs cores of its own, each listed once")
     return Config(**raw, variants=variants, packages=packages, agent=agent)

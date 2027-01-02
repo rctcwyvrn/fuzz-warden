@@ -35,7 +35,7 @@ def due(conn: sqlite3.Connection, now: float) -> bool:
     return conn.execute("select 1 from attempts where ended_at > ?", (last,)).fetchone() is not None
 
 
-def plan(conn: sqlite3.Connection, config: Config, program: str = "claude") -> tuple[Outcome, list[int]]:
+def plan(conn: sqlite3.Connection, config: Config, program: str | None = None) -> tuple[Outcome, list[int]]:
     """Returns the numbers of the new jobs too."""
     home = config.state / "plan"
     shutil.rmtree(home, ignore_errors=True)

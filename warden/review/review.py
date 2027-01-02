@@ -39,7 +39,7 @@ class Review:
 
 
 def review(conn: sqlite3.Connection, config: Config, attempt: int, base: str, head: str,
-           program: str = "claude") -> Review:
+           program: str | None = None) -> Review:
     """[base] and [head] are commits of config.source."""
     unread = Outcome("answered", {"objections": []}, "")
     try:
