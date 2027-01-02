@@ -14,4 +14,4 @@ prints each step and the verdict, and returns whether the change passes
 
 ## Implementation
 
-Takes the agent's place, with its lock and its cores, so it runs beside a daemon but not beside the agent.
+Takes the agent's place, with its lock, its cores and those that it may borrow, so it runs beside a daemon but not beside the agent.

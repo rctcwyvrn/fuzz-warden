@@ -5,6 +5,7 @@ import time
 from warden.campaign.observe import observe
 from warden.cli.crashes import listing
 from warden.config import Config
+from warden.rotation.borrow import away
 from warden.rotation.candidates import LATEST, abilities, quarantined, skipped
 from warden.rotation.lease import LIVE, directory
 from warden.store.events import recent
@@ -14,7 +15,8 @@ from warden.store.schema import open_store
 def status(config: Config) -> str:
     conn, now, lines = open_store(config.state), time.time(), []
     leases = conn.execute(LIVE).fetchall()
-    lines.append(f"{len(leases)} of {len(config.cores)} cores leased")
+    lines.append(f"{len(leases)} of {len(config.cores)} cores leased"
+                 + (f", {len(gone)} lent to the gate" if (gone := away(config)) else ""))
     for l in leases:
         home = directory(config, l["store_path"], l["key"])
         seen = observe(l["unit"], home / "out" / l["variant"] / "fuzzer_stats")

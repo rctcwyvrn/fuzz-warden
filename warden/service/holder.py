@@ -1,13 +1,19 @@
 """Who holds a lock of `store/lock.py`. Trying to take it instead could keep a daemon that just starts from it."""
 
+import contextlib
 from pathlib import Path
 
 
 def _has_open(pid: int, path: Path) -> bool:
     try:
-        return any(fd.readlink() == path for fd in Path(f"/proc/{pid}/fd").iterdir())
+        open_now = list(Path(f"/proc/{pid}/fd").iterdir())
     except OSError:  # It has ended, or is not ours.
         return False
+    for fd in open_now:
+        with contextlib.suppress(OSError):  # Closed since. The others still count.
+            if fd.readlink() == path:
+                return True
+    return False
 
 
 def holder(path: Path) -> int | None:

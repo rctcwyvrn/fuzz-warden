@@ -13,6 +13,7 @@ from warden.merge.branch import up_to_date
 from warden.merge.merge import merge
 from warden.report.report import report
 from warden.review.review import Review, review
+from warden.rotation.borrow import borrowed
 from warden.triage.triage import triage
 from warden.work import jobs
 from warden.work.came import Came, unanswered
@@ -51,7 +52,8 @@ def harness(conn: sqlite3.Connection, config: Config, settings: Path, job: sqlit
     if done.commit is None:
         return Came("failed", summary)
     say(f"for the gate: {done.commit}\n{summary}")
-    verdict = gate(config, base, done.commit, say=say)
+    with borrowed(conn, config, say) as wider:
+        verdict = gate(wider, base, done.commit, say=say)
     reason = f"{summary}\n\nThe gate: {verdict}"
     if not verdict.passes:
         return Came("failed", reason, done.commit)

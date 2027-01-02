@@ -21,6 +21,7 @@ from warden.target.manifest import NoManifest, manifest
 INPUTS = "inputs"  # in a campaign's directory: what it starts from, if an earlier build left something
 # An input may fail with the new harness. That is a crash like any other, and no reason not to start.
 WITH_INPUTS = {"AFL_CRASHING_SEEDS_AS_NEW_CRASH": "1", "AFL_IGNORE_SEED_PROBLEMS": "1"}
+LENT = "lent to the gate"  # why a lease ended early
 
 LIVE = """
 select l.*, t.key, t.fuzzer, t.location, t.sequence, t.map_size, b.store_path, b.commit_id, b.package
@@ -84,7 +85,7 @@ def watch(conn: sqlite3.Connection, config: Config, lease: sqlite3.Row, manager:
         record(conn, "lease_ended", lease=number, reason="systemd was restarted")
         return
     if lease["state"] == "ending":
-        ended = (lease["reason"] or "").startswith("lease over") or lease["reason"] == "drained"
+        ended = (lease["reason"] or "").startswith("lease over") or lease["reason"] in ("drained", LENT)
         return finish(conn, config, number, "ended" if ended else "failed", lease["reason"])
 
     try:

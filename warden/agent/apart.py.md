@@ -10,7 +10,7 @@ def apart(config: Config) -> ContextManager[Config]
 ```
 
 ```ensures
-the cores of the yielded config are [agent].cores, which the daemon never leases
+the cores of the yielded config are [agent].cores, which the daemon never leases; the gate gets more from `rotation/borrow.py`
 exits if the agent, a gate or planted works in this state directory already
 without [agent], it is the daemon's lock and all cores
 afterwards the process may use the cores that it could before

@@ -34,6 +34,9 @@ args = ["-J"]
 [agent]
 branch = "agent"  # not main, until the gate has refused a set of bad changes
 cores = [7]  # for its test runs and the gate; campaigns go on meanwhile
+# Optional: cores of the daemon that the gate takes while it measures a change, which needs a core for each run. Their
+# fuzzers end, and others start afterwards. The gate compares speeds, so choose cores as fast as the one above.
+# borrow = [6]
 planner_sessions = 12
 worker_sessions = 16
 session_minutes = 60

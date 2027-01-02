@@ -12,6 +12,7 @@ def cores(conn: sqlite3.Connection, config: Config, now: float) -> list[Core]
 a lease whose unit has gone is DEAD, unless it is new, is ending, or ended while we looked
 if systemd does not answer, the state is unknown and never DEAD
 what is DEAD has no rate
+a core without a lease is lent while the gate has borrowed it, and idle otherwise
 ```
 
 ```test

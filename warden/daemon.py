@@ -6,8 +6,9 @@ import time
 
 from warden.campaign import unit as units
 from warden.config import Config
+from warden.rotation.borrow import lent
 from warden.rotation.candidates import candidates
-from warden.rotation.lease import LIVE, finish, start, watch
+from warden.rotation.lease import LENT, LIVE, finish, start, watch
 from warden.store.events import record
 from warden.store.lock import only_daemon
 from warden.store.schema import open_store
@@ -16,22 +17,23 @@ from warden.store.schema import open_store
 def tick(conn, config: Config) -> None:
     manager = units.manager()
     draining = (config.state / "drain").exists()
-    for lease in conn.execute(LIVE).fetchall():
-        if draining and lease["manager"] == manager:
-            finish(conn, config, lease["id"], "ended", "drained")
-        else:
-            watch(conn, config, lease, manager)
-    if draining:
-        return
-    busy = {lease["cpu"] for lease in conn.execute(LIVE).fetchall()}
-    for cpu in config.cores:
-        if cpu in busy:
-            continue
-        # Again for each core: what has just started changes the order.
-        best = candidates(conn, config, time.time())
-        if not best:
+    with lent(config) as away:
+        for lease in conn.execute(LIVE).fetchall():
+            if (draining or lease["cpu"] in away) and lease["manager"] == manager:
+                finish(conn, config, lease["id"], "ended", "drained" if draining else LENT)
+            else:
+                watch(conn, config, lease, manager)
+        if draining:
             return
-        start(conn, config, best[0], cpu)
+        busy = away | {lease["cpu"] for lease in conn.execute(LIVE).fetchall()}
+        for cpu in config.cores:
+            if cpu in busy:
+                continue
+            # Again for each core: what has just started changes the order.
+            best = candidates(conn, config, time.time())
+            if not best:
+                return
+            start(conn, config, best[0], cpu)
 
 
 def loop(config: Config, interval: float = 10, hours: float | None = None) -> None:

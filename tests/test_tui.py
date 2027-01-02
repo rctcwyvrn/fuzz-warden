@@ -194,7 +194,7 @@ def test_every_page(made_up):
                 assert [sum(map(cells, line)) for line in lines] == [width] * height
                 assert "\x1b" not in "".join(lines)
     assert "a made-up reason" in found["cores", 2] and found["cores", 2] == found["targets", KEY]
-    assert found["cores", 3] == "this core is idle"
+    assert found["cores", 3].startswith("this core runs no fuzzer")
     assert "1, library: A made-up title" in found["crashes", 1]
     assert "Goal: g" in found["jobs", 3] and "at work" in found["jobs", 3]
     assert "A made-up report." in found["findings", 1]

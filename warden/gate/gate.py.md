@@ -13,7 +13,7 @@ def gate(config, base: str, head: str, *, compare_seconds=60, hunt_seconds=300, 
 ```
 
 ```requires
-the caller is `apart`, so that the cores are free
+the caller is `apart`, and has perhaps `borrowed` more cores, so that all of config.cores are free
 base: what main is now, or the verdict says nothing about the merge
 ```
 
@@ -30,6 +30,8 @@ conclude: (gains, problems, nothing) => passes, refused, refused   # tests/test_
 ```
 
 ## Implementation
+
+Each core measures one thing at a time, so the time that it takes depends on their number: with one core, a harness with 5 targets and 13 planted bugs can take more than an hour.
 
 The cheapest checks come first, and the first step with a problem ends it: files, evaluation, build, comparison, planted bugs.
 

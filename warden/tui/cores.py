@@ -7,6 +7,7 @@ from itertools import pairwise
 
 from warden.campaign.observe import observe
 from warden.config import Config
+from warden.rotation.borrow import away
 from warden.rotation.lease import LIVE, directory
 
 SETTLE = 30  # seconds in which a new lease may have no unit yet
@@ -17,7 +18,7 @@ SAMPLE_SECONDS = 10  # between the daemon's rounds
 class Core:
     cpu: int
     lease: sqlite3.Row | None = None
-    state: str = "idle"  # the lease's, or DEAD if its unit has gone, or unknown if systemd does not say
+    state: str = "idle"  # or lent, or the lease's, or DEAD if its unit has gone, or unknown if systemd does not say
     stats: dict[str, str] | None = None
     rates: tuple[float, ...] = ()  # executions per second, between samples of this lease
     edges: tuple[int, ...] = ()
@@ -43,7 +44,9 @@ def rates(past: list[sqlite3.Row]) -> tuple[float, ...]:
 
 def cores(conn: sqlite3.Connection, config: Config, now: float) -> list[Core]:
     """Of the settings, and any others that still have a lease."""
-    past, result, answers = samples(conn, config), {cpu: Core(cpu) for cpu in config.cores}, True
+    gone = away(config)
+    past, answers = samples(conn, config), True
+    result = {cpu: Core(cpu, state="lent" if cpu in gone else "idle") for cpu in config.cores}
     for lease in conn.execute(LIVE).fetchall():
         state, stats = "unknown", None
         if answers:

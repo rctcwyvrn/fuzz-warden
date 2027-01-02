@@ -8,6 +8,7 @@ A lease is a fuzzer on a core for a while. This starts, watches and ends them.
 - `watch(conn, config, lease, manager)`: one look at a live lease, a row of `LIVE`
 - `finish(conn, config, id, state, reason)`: stops the unit, then frees the core
 - `directory(config, store_path, key)`: where a campaign lives
+- `LENT`: the reason of a lease that ended because the gate borrowed its core, which is no failure
 - `LIVE`: the query for live leases, with their targets and builds
 
 ## Implementation

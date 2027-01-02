@@ -12,6 +12,7 @@ def status(config: Config) -> str
 a lease whose unit has gone is DEAD, whatever the store says
 a build without a manifest is named, as nothing of it is run
 a target to skip that does not exist is named, so that a renamed one is noticed
+cores that the gate has borrowed are counted
 crashes that are not examined yet count for their lease, but are in no group
 ```
 

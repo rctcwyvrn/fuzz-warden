@@ -7,7 +7,7 @@ from warden.tui.snapshot import Snapshot
 from warden.tui.spark import spark
 from warden.tui.text import Line, apart, clock, short, since
 
-STATES = {"running": "good", "starting": "warn", "ending": "warn", "unknown": "warn", "DEAD": "bad", "idle": "dim",
+STATES = {"running": "good", "starting": "warn", "ending": "warn", "unknown": "warn", "DEAD": "bad", "idle": "dim", "lent": "accent",
           "waiting": "accent", "done": "dim", "shelved": "warn"}
 
 

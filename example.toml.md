@@ -16,6 +16,8 @@ Real settings for private harnesses do not belong here: this repository is publi
 
 `[agent]` holds first guesses: what a session costs in practice is not measured yet. `-J` has a small weight: a talk by AFL++'s maintainer reports no bug that it helped to find.
 
+`borrow` is a comment, as it depends on which cores of a machine are equally fast.
+
 ## Assertions
 
 - The name of a variant is also the name of its fuzzer in AFL++'s output directory

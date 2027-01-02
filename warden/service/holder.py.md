@@ -20,4 +20,4 @@ held: (another process has it, then ends) => its number, then None   # tests/tes
 
 ## Implementation
 
-The kernel lists locks by device and inode, and btrfs shows another device there than `stat`. So the inode is compared, and then whether the process has this very file open.
+The kernel lists locks by device and inode, and btrfs shows another device there than `stat`. So the inode is compared, and then whether the process has this very file open. A process closes other files while they are read, which must not make the lock look free.

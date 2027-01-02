@@ -61,7 +61,7 @@ def page(conn: sqlite3.Connection, config: Config, panel: str, item: int | str) 
     match panel:
         case "cores":
             lease = next((l for l in conn.execute(LIVE) if l["cpu"] == item), None)
-            return target(conn, lease["key"]) if lease else "this core is idle"
+            return target(conn, lease["key"]) if lease else "this core runs no fuzzer: it is idle, or lent to the gate"
         case "targets":
             return target(conn, item)
         case "crashes":

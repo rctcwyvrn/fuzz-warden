@@ -31,6 +31,8 @@ waits: (the reviewer is limited, then answers) => succeeded, and developed once 
 
 ## Implementation
 
+The gate has the cores of `[agent].borrow` too, and only the gate: sessions and the wait for a review would keep them from the fuzzers for nothing.
+
 The review comes last, as the gate refuses more and costs no session.
 
 Nothing else of the agents' runs while a change waits for its review. An interrupted job starts from nothing, so without the wait the same change could be written again and again while the reviewer is limited. Jobs of an agent whose models all rest are passed over.

@@ -38,6 +38,7 @@ class Agent:
     limit_pause_minutes: float  # of a model whose account hit a limit
     cores: tuple[int, ...]  # besides those of the daemon
     branch: str  # where accepted changes go; brought up to date with main
+    borrow: tuple[int, ...] = ()  # of the daemon's cores, while the gate measures; see rotation/borrow.py
     push_to: str | None = None  # a private repository that gets the branch whenever it changes; see merge/push.py
 
 
@@ -85,7 +86,9 @@ def load(path: Path) -> Config:
         if settings.keys() & {"model", "opencode"} or not settings.keys() >= {"models", "roles"}:
             raise ValueError("[agent] does not say which model each agent uses: run `warden setup-agents`")
         known = models(settings["models"])
-        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "models": known, "roles": roles(settings["roles"], known)})
+        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "borrow": tuple(settings.get("borrow", ())), "models": known, "roles": roles(settings["roles"], known)})
         if not agent.cores or len(set(agent.cores)) != len(agent.cores) or set(agent.cores) & set(raw["cores"]):
             raise ValueError("the agent needs cores of its own, each listed once")
+        if len(set(agent.borrow)) != len(agent.borrow) or set(agent.borrow) - set(raw["cores"]):
+            raise ValueError("the agent can only borrow cores of the daemon, each listed once")
     return Config(**raw, variants=variants, packages=packages, agent=agent)

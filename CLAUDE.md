@@ -96,7 +96,9 @@ A service (`service/`) runs from the checkout that installed it: install it agai
 
 ## The agent loop, in progress
 
-`warden agent [--once]` runs beside the daemon, with a lock and cores of its own (`[agent]` in the settings). Each step
+`warden agent [--once]` runs beside the daemon, with a lock and cores of its own (`[agent]` in the settings).
+The gate measures one thing per core, so it can also borrow cores of the daemon while it runs (`borrow`,
+`rotation/borrow.py`): their leases end, and the daemon fills them again afterwards, also if the agent dies. Each step
 (`cli/agent.py`) groups new crashes, plans if nothing waits, and does one job (`loop/turn.py`):
 
 | Agent | Directory | Gives |
