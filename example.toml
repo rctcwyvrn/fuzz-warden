@@ -62,6 +62,15 @@ model = "opus"
 # usd_per_million = { input = 0.6, output = 1.45, cached_input = 0.01 }
 # usd_a_day = 10
 
+# Optional: who writes the status of the campaign, which the tui shows, with `warden summarize`. It reads all that is
+# in `state` and `source`.
+# [agent.summary]
+# model = "deepseek"
+# every_minutes = 60  # and after every attempt of an agent
+# sessions = 80  # in 24 hours
+# session_minutes = 10
+# session_usd = 0.05
+
 # The primary model of each agent, and then, if you like, a fallback: ["claude", "deepseek"]
 [agent.roles]
 planner = ["claude"]

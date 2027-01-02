@@ -74,7 +74,7 @@ def test_life(config, tmp_path, capsys):
         return well, capsys.readouterr().out
     with pytest.raises(SystemExit, match="not installed"):
         do("start")
-    assert do("status")[1].count("not installed") == 2
+    assert do("status")[1].count("not installed") == 3
     assert "installed, and starts at boot" in do("install")[1] and "already" in do("install")[1]
     assert holder(config.state / "lock") is None
     assert "runs, as process" in do("start")[1] and "runs already" in do("start")[1]

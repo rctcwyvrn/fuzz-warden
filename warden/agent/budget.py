@@ -13,7 +13,7 @@ COUNTED = "(outcome is not 'limited' or cost_usd > 0)"
 def _shared(agent: Agent, role: str) -> tuple[str, int]:
     """Which sessions count together with those of [role], and how many there may be."""
     return ("role = 'planner'", agent.planner_sessions) if role == "planner" else (
-        "role not in ('planner', 'reviewer')", agent.worker_sessions)
+        "role not in ('planner', 'reviewer', 'summarizer')", agent.worker_sessions)
 
 
 def used(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> tuple[int, int]:

@@ -16,6 +16,8 @@ Real settings for private harnesses do not belong here: this repository is publi
 
 `[agent]` holds first guesses: what a session costs in practice is not measured yet. `-J` has a small weight: a talk by AFL++'s maintainer reports no bug that it helped to find.
 
+`[agent.summary]` is a comment, as it lets a model read everything in `state`, and needs a process of its own.
+
 `borrow` is a comment, as it depends on which cores of a machine are equally fast.
 
 ## Assertions

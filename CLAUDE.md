@@ -42,7 +42,8 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     jobs [NUMBER]                            # what came of them, and what waits
     setup-agents                             # choose a primary and a fallback model for each agent
     agent [--once]                           # work on the jobs, and merge what passes
-    service install|start|status|restart|stop [daemon] [agent]   # as units of systemd; the daemon by default
+    summarize [--once]                       # a model writes the status of the campaign, hourly and after each attempt
+    service install|start|status|restart|stop [daemon] [agent] [summarize]   # as units of systemd; the daemon by default
     findings [NUMBER]                        # what triage decided
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
@@ -88,7 +89,7 @@ Every key is required and unknown ones are errors, so that a typo cannot become 
 5. `crashes/` replays what was saved, shrinks it, and groups it by error and by the functions of the library it needs.
 6. `planted/` fuzzes libraries with a bug put there on purpose, one for each check of a harness. It counts as noticed
    only if a crash replays with the expected message, and passes without the bug.
-7. `tui/` shows all this in the terminal: a thread reads snapshots, and pure functions draw them.
+7. `tui/` shows all this in the terminal: a thread reads snapshots, and pure functions draw them. On top is the latest summary.
 8. `store/` is the database. Everything that a restart must survive is there. `soak/` tests all this for a day.
 
 Units end when the user logs out, unless lingering is on: `loginctl enable-linger`, which `service install` does.
@@ -131,6 +132,8 @@ The harness repository describes the unpatched libraries in `nix/stock.nix`. Nob
   (`merge/`). Harm means an automatic revert. It goes to main only once the gate has refused a set of bad changes.
 - `push_to` in `[agent]` names a private repository that gets the branch `agent` whenever it changes, never with force
   (`merge/push.py`). Without it nothing is pushed. Findings are never pushed.
+- `warden summarize` (`summarize/`) is a process of its own, so that it also tells of agents that are stuck. It reads the state
+  directory, the harnesses, this source and, by `query`, the store, and changes nothing. `[agent.summary]` has its limits.
 - Still missing: concolic execution.
 
 ## Easy to break

@@ -2,7 +2,7 @@
 name: service
 ---
 
-Installs, starts and stops the daemon and the agents as units, and says whether they work.
+Installs, starts and stops the daemon, the agents and the summaries as units, and says whether they work.
 
 ```py-sig
 DIRECTORY: Path; PATIENCE: int; ACTIONS: tuple[str, ...]
@@ -22,7 +22,7 @@ which: keys of LOCKS
 install starts nothing now, and enables the unit and lingering
 start and restart return only when the unit's own process holds the lock, and otherwise show the log
 they refuse, and stop nothing, while a process outside of the unit holds it
-without names it is about the daemon only, and status about both
+without names it is about the daemon only, and status about all
 only units with these exact names are touched
 ```
 
@@ -36,4 +36,4 @@ gone: (the checkout is removed) => status says so   # tests/test_service.py::tes
 
 An active unit says little: nix-shell may still be fetching, or the daemon may end at once because of a lock. Holding the lock is what shows that it works.
 
-The agents are never started by default, as they cost money.
+The agents and the summaries are never started by default, as they cost money. Summaries are installed only with an [agent.summary].

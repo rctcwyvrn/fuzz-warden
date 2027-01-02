@@ -32,6 +32,8 @@ def install(config: Config, settings: Path, which: str) -> str:
     """Also enables it, so that it starts at boot. Starts nothing now."""
     if which == "agent" and config.agent is None:
         raise SystemExit("the settings have no [agent]: run `warden setup-agents`")
+    if which == "summarize" and (config.agent is None or config.agent.summary is None):
+        raise SystemExit("the settings have no [agent.summary]")
     nix_shell = shutil.which("nix-shell")
     if nix_shell is None:
         raise SystemExit("there is no nix-shell")
@@ -134,7 +136,7 @@ def service(config: Config, settings: Path, action: str, which: list[str]) -> bo
                     said = stop(config, one)
                 case "status":
                     said, works = status(config, one)
-                    well = well and (works or not which and one == "agent")
+                    well = well and (works or not which and one != "daemon")
                 case _:
                     said = begin(config, one, action)
         except subprocess.CalledProcessError as error:

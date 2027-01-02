@@ -2,7 +2,7 @@
 name: file
 ---
 
-The unit that runs a command of warden for weeks.
+The unit that runs a command of warden for weeks: the daemon, the agents or the summaries.
 
 ```py-sig
 ROOT: Path  # this checkout

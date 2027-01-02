@@ -33,5 +33,10 @@ def layout(width: int, height: int, cores: int, agents: bool = False, only: str 
         "events": Box(0, below + first + second, width, low)}
 
 
+def spare(height: int, agents: bool = False) -> int:
+    """Rows that all panels together do not need."""
+    return height - HIGH - (BAND if agents else 0)
+
+
 def small(width: int, height: int, agents: bool = False) -> bool:
-    return width < WIDE or height < HIGH + (BAND if agents else 0)
+    return width < WIDE or spare(height, agents) < 0

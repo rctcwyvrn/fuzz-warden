@@ -18,6 +18,7 @@ turn: a page is open, and count is the number of its lines
 ```ensures
 press gives None only for q; on a page, q goes back
 the cursor is on a line, or 0 if there is none
+s opens the page of the banner, wherever the focus is
 an unknown key, or the number of a panel that is not in names, changes nothing
 follow keeps a cursor on its thing if that is still there, and one at the top at the top
 ```

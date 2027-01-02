@@ -24,6 +24,7 @@ recover: the caller holds the lock "agent", so no attempt is really running
 undo: a success becomes a failure with a further reason, and counts as one
 a subject that is open or shelved is not added again; one that is done may be
 two failed attempts shelve a job
+recover leaves the sessions of the summarizer alone, which is another process
 an interrupted attempt does not count as failed, and the job waits again
 end raises for an attempt that has ended already
 ```

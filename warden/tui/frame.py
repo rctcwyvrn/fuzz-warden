@@ -1,7 +1,8 @@
 """Draws the whole screen, as lines of styled text."""
 
+from warden.tui import banner
 from warden.tui.agent_panels import note
-from warden.tui.layout import Box, layout, small
+from warden.tui.layout import WIDE, Box, layout, small, spare
 from warden.tui.panels import NAMES, PANELS
 from warden.tui.sheet import sheet
 from warden.tui.snapshot import Snapshot
@@ -9,14 +10,24 @@ from warden.tui.text import Line, apart, fit, short, since
 from warden.tui.view import View
 
 QUIET = 60  # seconds without a word from the daemon, while there are leases
+LOW = 12  # rows of a screen that has none to give away
 LATE = 20  # seconds after which a snapshot is called old
-KEYS = " tab/1-8 panel  j/k move  g/G ends  enter open  z zoom  r refresh  q quit"
+KEYS = " tab/1-8 panel  j/k move  g/G ends  enter open  s status  z zoom  r refresh  q quit"
 PAGE_KEYS = " j/k scroll  space/pgup page  g/G ends  esc back"
+
+
+def above(s: Snapshot, now: float, width: int, height: int) -> list[Line]:
+    """The banner. All of it only if every panel still fits below, and otherwise its headline."""
+    if height < LOW:
+        return []
+    return banner.lines(s.banner, now, width, max(1, spare(height, s.agents is not None) if width >= WIDE else 1))
 
 
 def places(s: Snapshot, view: View, width: int, height: int) -> dict[str, Box]:
     alone = view.zoomed or small(width, height, s.agents is not None)
-    return layout(width, height, len(s.cores), s.agents is not None, view.focus if alone else None)
+    rows = len(above(s, s.at, width, height))
+    boxes = layout(width, height - rows, len(s.cores), s.agents is not None, view.focus if alone else None)
+    return {name: box._replace(y=box.y + rows) for name, box in boxes.items()}
 
 
 def header(s: Snapshot, now: float, error: str, width: int) -> Line:
@@ -69,5 +80,7 @@ def frame(s: Snapshot | None, view: View, now: float, error: str, width: int, he
     for name, box in places(s, view, width, height).items():
         for y, line in enumerate(panel(s, view, name, box, now), box.y):
             rows[y].append((box.x, line))
+    for y, line in enumerate(above(s, now, width, height), 1):
+        rows[y].append((0, line))
     body = [tuple(span for _, line in sorted(row, key=lambda r: r[0]) for span in line) for row in rows[1:-1]]
     return [header(s, now, error, width), *body, fit(((KEYS, "dim"),), width)]

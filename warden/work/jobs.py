@@ -84,7 +84,7 @@ def recover(conn: sqlite3.Connection) -> int:
     left = conn.execute("select id from attempts where ended_at is null").fetchall()
     for attempt in left:
         end(conn, attempt["id"], "interrupted", "the agent loop stopped")
-    conn.execute("update sessions set ended_at = ?, outcome = 'interrupted' where ended_at is null", (time.time(),))
+    conn.execute("update sessions set ended_at = ?, outcome = 'interrupted' where ended_at is null and role != 'summarizer'", (time.time(),))
     return len(left)
 
 

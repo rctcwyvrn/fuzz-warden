@@ -60,6 +60,8 @@ def press(view: View, key: str, ids: list, room: int, names: Sequence[str] = NAM
         return replace(view, focus=NAMES[int(key) - 1])
     if key == "enter" and ids:
         return replace(view, page=(view.focus, ids[at]), top=0)
+    if key == "s":
+        return replace(view, page=("status", "latest first"), top=0)
     if key == "z":
         return replace(view, zoomed=not view.zoomed)
     if key == "esc":

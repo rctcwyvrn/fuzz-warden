@@ -9,6 +9,7 @@ from warden.config import Config
 from warden.crashes.group import groups
 from warden.rotation.candidates import LATEST, abilities, quarantined, skipped
 from warden.tui.agents import Agents, agents
+from warden.tui.banner import Banner, banner
 from warden.tui.cores import Core, cores
 
 EVENTS = 300
@@ -45,6 +46,7 @@ class Snapshot:
     draining: bool
     cores: list[Core]
     agents: Agents | None  # None without an [agent] in the settings
+    banner: Banner | None  # None without an [agent.summary] in the settings
     heard: float | None  # when the daemon last wrote a sample or started a lease
     cpu_hours: float
     targets: list[Target]
@@ -79,12 +81,13 @@ def read(conn: sqlite3.Connection, config: Config) -> Snapshot:
     return Snapshot(
         at=now, draining=(config.state / "drain").exists(), cores=cores(conn, config, now),
         agents=agents(conn, config, now),
+        banner=banner(conn, config),
         heard=max((row["at"] for row in (sample, lease) if row), default=None),
         cpu_hours=conn.execute("select coalesce(sum(cpu_seconds), 0) / 3600 from leases").fetchone()[0],
         targets=targets(conn, config),
         groups=sorted(groups(conn), key=lambda g: -g["last"]),
         jobs=conn.execute(JOBS).fetchall(),
         findings=conn.execute("select * from findings order by id desc").fetchall(),
-        sessions=conn.execute("select * from sessions where ended_at is null order by id").fetchall(),
+        sessions=conn.execute("select * from sessions where ended_at is null and role != 'summarizer' order by id").fetchall(),
         usd=conn.execute("select coalesce(sum(cost_usd), 0) from sessions where started_at > ?", (now - DAY,)).fetchone()[0],
         events=events(conn))

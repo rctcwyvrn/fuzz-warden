@@ -7,7 +7,7 @@ from warden.agent.apart import LOCK
 from warden.config import Config
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCKS = {"daemon": "lock", "agent": LOCK}  # by the command that the service runs
+LOCKS = {"daemon": "lock", "agent": LOCK, "summarize": "summary.lock"}  # by the command that the service runs
 
 
 def name(config: Config, which: str) -> str:

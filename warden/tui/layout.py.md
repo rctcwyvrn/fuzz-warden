@@ -6,6 +6,7 @@ Where each panel goes.
 
 ```py-sig
 def layout(width: int, height: int, cores: int, agents: bool = False, only: str | None = None) -> dict[str, Box]
+def spare(height: int, agents: bool = False) -> int
 def small(width: int, height: int, agents: bool = False) -> bool
 ```
 
@@ -15,6 +16,7 @@ without `only`, the screen is not small
 
 ```ensures
 the boxes cover every row but the first and the last, without gaps or overlaps
+spare: the rows that all panels together do not need; negative if they do not fit
 ```
 
 ```test

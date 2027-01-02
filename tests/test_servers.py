@@ -10,6 +10,7 @@ import pytest
 from warden.agent.process import kept
 from warden.develop import session
 from warden.report import report
+from warden.summarize import summarize
 
 EXAMPLE = Path(__file__).parent.parent / "example.toml"
 
@@ -17,7 +18,8 @@ EXAMPLE = Path(__file__).parent.parent / "example.toml"
 @pytest.mark.parametrize("server, arguments, names", [
     (session.SERVER, (str(EXAMPLE), "workspace", "jsonaf", "main", "wardentest"), session.TOOLS),
     (report.SERVER, ("repository", "main", "home"), ("source", "check")),
-], ids=["develop", "report"])
+    (summarize.SERVER, ("state",), ("query",)),
+], ids=["develop", "report", "summarize"])
 def test_server_starts(tmp_path, server, arguments, names):
     asked = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
              {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}]

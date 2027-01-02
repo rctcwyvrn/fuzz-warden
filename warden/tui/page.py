@@ -9,7 +9,7 @@ from warden.config import Config
 from warden.report.report import place
 from warden.rotation.candidates import LATEST
 from warden.rotation.lease import LIVE
-from warden.tui import agent_page
+from warden.tui import agent_page, banner
 from warden.tui.text import clock, since
 from warden.work.findings import listing
 
@@ -58,7 +58,7 @@ def event(conn: sqlite3.Connection, number: int) -> str:
 
 
 def page(conn: sqlite3.Connection, config: Config, panel: str, item: int | str) -> str:
-    """[item] is one of the panel's `ids`."""
+    """[item] is one of the panel's `ids`. "status" is no panel but the banner, and has only one page."""
     match panel:
         case "cores":
             lease = next((l for l in conn.execute(LIVE) if l["cpu"] == item), None)
@@ -67,6 +67,8 @@ def page(conn: sqlite3.Connection, config: Config, panel: str, item: int | str) 
             return agent_page.role(conn, config, item)
         case "models":
             return agent_page.model(conn, config, item)
+        case "status":
+            return banner.page(conn)
         case "targets":
             return target(conn, item)
         case "crashes":

@@ -28,6 +28,15 @@ class Package:
 
 
 @dataclass(frozen=True)
+class Summary:
+    model: str
+    every_minutes: float  # also after every attempt of an agent
+    sessions: int  # in 24 hours
+    session_minutes: float
+    session_usd: float
+
+
+@dataclass(frozen=True)
 class Agent:
     models: dict[str, Model]
     roles: dict[str, tuple[str, ...]]  # the primary model of each, and then the fallback
@@ -39,6 +48,7 @@ class Agent:
     cores: tuple[int, ...]  # besides those of the daemon
     branch: str  # where accepted changes go; brought up to date with main
     borrow: tuple[int, ...] = ()  # of the daemon's cores, while the gate measures; see rotation/borrow.py
+    summary: Summary | None = None  # without it, nobody writes the status of the campaign
     push_to: str | None = None  # a private repository that gets the branch whenever it changes; see merge/push.py
 
 
@@ -86,7 +96,10 @@ def load(path: Path) -> Config:
         if settings.keys() & {"model", "opencode"} or not settings.keys() >= {"models", "roles"}:
             raise ValueError("[agent] does not say which model each agent uses: run `warden setup-agents`")
         known = models(settings["models"])
-        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "borrow": tuple(settings.get("borrow", ())), "models": known, "roles": roles(settings["roles"], known)})
+        summary = Summary(**settings["summary"]) if "summary" in settings else None
+        if summary and (summary.model not in known or summary.every_minutes <= 0):
+            raise ValueError("[agent.summary] needs one of [agent.models] as its model, and every_minutes above 0")
+        agent = Agent(**settings | {"cores": tuple(settings["cores"]), "borrow": tuple(settings.get("borrow", ())), "summary": summary, "models": known, "roles": roles(settings["roles"], known)})
         if not agent.cores or len(set(agent.cores)) != len(agent.cores) or set(agent.cores) & set(raw["cores"]):
             raise ValueError("the agent needs cores of its own, each listed once")
         if len(set(agent.borrow)) != len(agent.borrow) or set(agent.borrow) - set(raw["cores"]):
