@@ -3,16 +3,15 @@
 import math
 import sqlite3
 
+from warden.agent.window import DAY, begins
 from warden.config import Agent
-
-DAY = 24 * 3600
 
 
 def costs(conn: sqlite3.Connection, name: str, now: float) -> list[tuple[float, float]]:
-    """When the model's sessions of the last 24 hours ended, and what each cost. The oldest first."""
+    """When the model's sessions of the last 24 hours ended, and what each cost, since the last reset. The oldest first."""
     return [(row["at"], row["usd"]) for row in conn.execute(
         "select at, json_extract(payload, '$.cost_usd') usd from events where kind = 'model_ended'"
-        " and json_extract(payload, '$.by') = ? and at > ? order by at", (name, now - DAY))]
+        " and json_extract(payload, '$.by') = ? and at > ? order by at", (name, begins(conn, "dollars", now)))]
 
 
 def left(conn: sqlite3.Connection, agent: Agent, name: str, now: float) -> float:

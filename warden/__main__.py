@@ -1,4 +1,4 @@
-"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|unshelve|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|drain|resume|soak"""
+"""python -m warden [--config FILE] build|verify|planted|gate|job|jobs|unshelve|budget|setup-agents|agent|summarize|service|findings|daemon|crashes|status|tui|drain|resume|soak"""
 
 import argparse
 import os
@@ -8,6 +8,7 @@ from pathlib import Path
 
 from warden.build.build import build
 from warden.cli.agent import add_job, agent
+from warden.cli.budget import budget
 from warden.cli.crashes import crashes
 from warden.cli.drain import drain, resume
 from warden.cli.gate import gate
@@ -56,6 +57,8 @@ def main() -> None:
     n = commands.add_parser("unshelve", help="list the jobs that failed twice, or let the agents try some of them again")
     n.add_argument("number", nargs="*", type=int)
     n.add_argument("--because", help="what has changed since; the next agent reads it")
+    o = commands.add_parser("budget", help="what the agents have used of their limits in 24 hours")
+    o.add_argument("--reset", nargs="*", metavar="NAME", help="count from now on: planner, workers, summaries, dollars; all by default")
     commands.add_parser("setup-agents", help="choose a primary and a fallback model for each agent")
     a = commands.add_parser("agent", help="work on the jobs, and judge what comes of it")
     a.add_argument("--once", action="store_true")
@@ -102,6 +105,8 @@ def main() -> None:
             print(jobs(conn, time.time()) if args.number is None else in_full(conn, args.number))
         case "unshelve":
             print(unshelve(open_store(config.state), args.number, args.because))
+        case "budget":
+            print(budget(open_store(config.state), config, args.reset))
         case "agent":
             if config.agent is None and sys.stdin.isatty() and setup(args.config):
                 config = load(args.config)

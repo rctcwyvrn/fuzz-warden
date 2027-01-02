@@ -3,7 +3,7 @@
 import sqlite3
 import time
 
-from warden.agent.budget import COUNTED
+from warden.agent.budget import used
 from warden.config import Config
 from warden.rotation.candidates import LATEST, quarantined, skipped
 from warden.work import findings, ideas
@@ -66,9 +66,8 @@ def history(conn: sqlite3.Connection, package: str) -> list[str]:
 
 def digest(conn: sqlite3.Connection, config: Config, now: float | None = None) -> str:
     now = time.time() if now is None else now
-    used = conn.execute(f"select count(*) n from sessions where role not in ('planner', 'reviewer', 'summarizer') and {COUNTED} and started_at > ?",
-                        (now - DAY,)).fetchone()["n"]
-    parts = [f"{len(config.cores)} cores fuzz. {used} of {config.agent.worker_sessions} jobs of the last 24 hours are used."]
+    begun, most = used(conn, config.agent, "worker", now)
+    parts = [f"{len(config.cores)} cores fuzz. {begun} of {most} jobs of the last 24 hours are used."]
     for package in config.packages:
         groups = conn.execute("select count(distinct c.group_id) n from crashes c join targets t on t.id = c.target_id"
                               " join builds b on b.id = t.build_id where b.package = ?", (package,)).fetchone()["n"]

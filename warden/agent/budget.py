@@ -2,8 +2,9 @@
 
 import sqlite3
 
-from warden.agent.allowance import DAY, role_rests
+from warden.agent.allowance import role_rests
 from warden.agent.model import WORKERS
+from warden.agent.window import DAY, begins
 from warden.config import Agent
 
 # One that a model's limit ended at once has cost nothing, and there can be many of them.
@@ -16,11 +17,15 @@ def _shared(agent: Agent, role: str) -> tuple[str, int]:
         "role not in ('planner', 'reviewer', 'summarizer')", agent.worker_sessions)
 
 
+def _begins(conn: sqlite3.Connection, role: str, now: float) -> float:
+    return begins(conn, "planner" if role == "planner" else "workers", now)
+
+
 def used(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> tuple[int, int]:
-    """Sessions of the last 24 hours, and the most there may be."""
+    """Sessions of the last 24 hours, since the last reset, and the most there may be."""
     same, most = _shared(agent, role)
     return conn.execute(f"select count(*) from sessions where {same} and {COUNTED} and started_at > ?",
-                        (now - DAY,)).fetchone()[0], most
+                        (_begins(conn, role, now),)).fetchone()[0], most
 
 
 def full(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> float:
@@ -29,7 +34,7 @@ def full(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> float
     if most < 1:
         return DAY
     started = conn.execute(f"select started_at from sessions where {same} and {COUNTED} and started_at > ? order by started_at desc"
-                           " limit 1 offset ?", (now - DAY, most - 1)).fetchone()
+                           " limit 1 offset ?", (_begins(conn, role, now), most - 1)).fetchone()
     return started["started_at"] + DAY - now if started else 0
 
 

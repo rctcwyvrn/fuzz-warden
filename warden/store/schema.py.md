@@ -24,6 +24,8 @@ A crash without a group was examined and is fine. What a group holds is counted,
 
 `reopenings` has the last attempt before a shelved job was opened again, or 0.
 
+`budget_resets` has since when a limit of a day counts anew: see `agent/window.py`.
+
 `summaries` holds all of them; the tui shows the last.
 
 Lease states: starting, running (verified), ending (to be stopped), ended, failed.

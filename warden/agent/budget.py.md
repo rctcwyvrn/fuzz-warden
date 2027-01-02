@@ -14,6 +14,7 @@ def wait(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> float
 ```ensures
 in any 24 hours, at most planner_sessions of the planner and worker_sessions of all other roles but the reviewer and the summarizer start
 no role starts while all of its models rest; "worker" waits for whichever can start first
+sessions from before a reset (`window.py`) are not counted
 sessions that a limit ended before they cost anything are not counted
 ```
 

@@ -5,7 +5,6 @@ name: allowance
 Limits belong to a model, not to the loop: while one rests, others go on.
 
 ```py-sig
-DAY: int
 def costs(conn, name: str, now: float) -> list[tuple[float, float]]
 def left(conn, agent: Agent, name: str, now: float) -> float
 def rests(conn, agent: Agent, name: str, now: float) -> float
@@ -16,6 +15,7 @@ def role_rests(conn, agent: Agent, role: str, now: float) -> float
 a model whose last session hit a limit rests for limit_pause_minutes
 one that has cost usd_a_day in 24 hours rests until enough of that is a day old
 without usd_a_day, left is infinite
+costs from before a reset (`window.py`) do not count
 ```
 
 ```test

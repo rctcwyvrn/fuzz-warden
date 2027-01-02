@@ -2,8 +2,9 @@
 
 import sqlite3
 
-from warden.agent.allowance import DAY, rests
+from warden.agent.allowance import rests
 from warden.agent.budget import COUNTED
+from warden.agent.window import begins
 from warden.config import Agent
 
 RETRY_MINUTES = 15  # after a session that gave no summary
@@ -17,7 +18,7 @@ def due(conn: sqlite3.Connection, agent: Agent, now: float) -> str | None:
     """Why there should be one now, or None."""
     settings = agent.summary
     begun = [row["started_at"] for row in conn.execute(
-        f"select started_at from sessions where role = 'summarizer' and {COUNTED} and started_at > ?", (now - DAY,))]
+        f"select started_at from sessions where role = 'summarizer' and {COUNTED} and started_at > ?", (begins(conn, "summaries", now),))]
     if len(begun) >= settings.sessions or rests(conn, agent, settings.model, now) > 0:
         return None
     last = latest(conn)

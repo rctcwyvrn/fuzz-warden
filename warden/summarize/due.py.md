@@ -15,7 +15,7 @@ agent.summary is set
 ```
 
 ```ensures
-None while the model rests, or if [sessions] have started in 24 hours
+None while the model rests, or if [sessions] have started in 24 hours, since the last reset
 None for RETRY_MINUTES after a session without a summary
 the time alone is no reason if nothing was recorded since the last one
 ```
