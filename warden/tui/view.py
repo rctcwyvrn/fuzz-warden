@@ -1,5 +1,6 @@
 """What the person looks at, and what each key does to it."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from warden.tui.panels import NAMES
@@ -42,19 +43,20 @@ def follow(view: View, old: dict[str, list], new: dict[str, list]) -> View:
     return replace(view, cursors=cursors)
 
 
-def press(view: View, key: str, ids: list, room: int) -> View | None:
-    """None to quit. [ids] are of the panel in focus, and [room] is how many of its lines fit."""
-    at, here = view.cursor(len(ids)), NAMES.index(view.focus)
+def press(view: View, key: str, ids: list, room: int, names: Sequence[str] = NAMES) -> View | None:
+    """None to quit. [ids] are of the panel in focus, [room] is how many of its lines fit,
+    and [names] are the panels that there are."""
+    at, here = view.cursor(len(ids)), names.index(view.focus)
     to = moves(at, max(0, len(ids) - 1), room)
     if key == "q":
         return None
     if key in to:
         return replace(view, cursors=view.cursors | {view.focus: to[key]})
     if key in ("tab", "l", "right"):
-        return replace(view, focus=NAMES[(here + 1) % len(NAMES)])
+        return replace(view, focus=names[(here + 1) % len(names)])
     if key in ("backtab", "h", "left"):
-        return replace(view, focus=NAMES[here - 1])
-    if key.isdigit() and 1 <= int(key) <= len(NAMES):
+        return replace(view, focus=names[here - 1])
+    if key.isdigit() and 1 <= int(key) <= len(NAMES) and NAMES[int(key) - 1] in names:
         return replace(view, focus=NAMES[int(key) - 1])
     if key == "enter" and ids:
         return replace(view, page=(view.focus, ids[at]), top=0)

@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 
+from warden.tui import agent_panels
 from warden.tui.cores import Core
 from warden.tui.snapshot import Snapshot
 from warden.tui.spark import spark
@@ -71,9 +72,23 @@ def events(s: Snapshot, now: float, width: int) -> list[Line]:
              (" " + " ".join(f"{k}={v}" for k, v in e.items() if k not in ("event", "at", "kind")), "")) for e in s.events]
 
 
+def agents(s: Snapshot, now: float, width: int) -> list[Line]:
+    return agent_panels.roles(s.agents, now, width)
+
+
+def models(s: Snapshot, now: float, width: int) -> list[Line]:
+    return agent_panels.models(s.agents, now, width)
+
+
 PANELS: dict[str, Callable[[Snapshot, float, int], list[Line]]] = {
-    "cores": cores, "targets": targets, "crashes": crashes, "jobs": jobs, "findings": findings, "events": events}
+    "cores": cores, "agents": agents, "models": models, "targets": targets, "crashes": crashes, "jobs": jobs,
+    "findings": findings, "events": events}
 NAMES = tuple(PANELS)
+
+
+def present(s: Snapshot) -> tuple[str, ...]:
+    """Without the panels of the agents if the settings have none."""
+    return tuple(name for name in NAMES if s.agents or name not in ("agents", "models"))
 
 
 def ids(s: Snapshot, name: str) -> list[int | str]:
@@ -81,6 +96,8 @@ def ids(s: Snapshot, name: str) -> list[int | str]:
     match name:
         case "cores":
             return [c.cpu for c in s.cores]
+        case "agents" | "models":
+            return [each.name for each in (getattr(s.agents, "roles" if name == "agents" else name) if s.agents else ())]
         case "targets":
             return [t.key for t in s.targets]
         case "events":

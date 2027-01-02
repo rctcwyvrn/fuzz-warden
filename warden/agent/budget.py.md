@@ -6,6 +6,8 @@ The limits of a login are shared with the person whose login it is, so the loop 
 
 ```py-sig
 COUNTED: str  # a condition of SQL
+def used(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> tuple[int, int]
+def full(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> float
 def wait(conn: sqlite3.Connection, agent: Agent, role: str, now: float) -> float
 ```
 
@@ -20,6 +22,8 @@ count: (8 of 8 used, the first an hour ago) => 23 hours   # tests/test_agent.py:
 ```
 
 ## Implementation
+
+`used` and `full` are parts of it, for the tui: how many sessions there were and may be, and the seconds until one more may start, whatever the models do. They are not for reviewers either.
 
 A review is short and cheap, and there is at most one for each developer session, so it needs no limit of its own.
 

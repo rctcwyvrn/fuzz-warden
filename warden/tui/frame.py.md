@@ -24,4 +24,4 @@ cursor: (first, middle, last) => in view   # tests/test_tui.py::test_cursor_stay
 
 ## Implementation
 
-An open page takes the place of all panels; the header stays. Panels scroll only as far as the cursor needs, which keeps the offset out of the view. The daemon's silence is red only while cores are leased: without leases it has nothing to write.
+An open page takes the place of all panels; the header stays. Panels scroll only as far as the cursor needs, which keeps the offset out of the view. The daemon's silence is red only while cores are leased: without leases it has nothing to write. Sessions that are open while no agent loop runs are red too: it died, and the next one closes them.

@@ -11,6 +11,7 @@ def read(conn: sqlite3.Connection, config: Config) -> Snapshot
 ```ensures
 targets are those of the latest build of each package, and unfit if that has no manifest that can be used
 jobs: what is done now, then what waits in the order in which the agents take it, then the latest first
+agents is None without an [agent] in the settings
 groups, findings and events: the latest first
 ```
 

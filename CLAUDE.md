@@ -47,7 +47,7 @@ examples in tests and documents. Harnesses that skip known bugs say what the bug
     daemon [--hours H]                       # needs `build` first
     crashes [--minutes M] [--cpu N]          # examine what was saved since the last time
     status                                   # asks systemd and /proc, not only the store
-    tui                                      # a dashboard of everything; changes nothing
+    tui                                      # a dashboard of everything, also agents, models and their costs; changes nothing
     drain, resume                            # end all leases; start again
     soak [--hours H] [--every-minutes M]     # break fuzzers on purpose, and report whether the daemon noticed
 

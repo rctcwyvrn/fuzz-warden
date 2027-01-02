@@ -8,7 +8,7 @@ import time
 from warden.config import Config
 from warden.tui.feed import Feed
 from warden.tui.frame import frame, places
-from warden.tui.panels import NAMES, ids
+from warden.tui.panels import NAMES, ids, present
 from warden.tui.sheet import length
 from warden.tui.view import View, follow, press, turn
 
@@ -64,7 +64,7 @@ def loop(window: curses.window, config: Config) -> None:
             view = turn(view, key, length(text or "", width), max(1, height - 4))
         elif key:
             lines, room = (ids(seen, view.focus), places(seen, view, width, height)[view.focus].height - 2) if seen else ([], 1)
-            view = press(view, key, lines, max(1, room))
+            view = press(view, key, lines, max(1, room), present(seen) if seen else (view.focus,))
             if view is None:
                 return
 

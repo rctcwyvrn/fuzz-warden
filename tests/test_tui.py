@@ -17,7 +17,7 @@ from warden.tui import cores as reading
 from warden.tui.feed import Feed
 from warden.tui.frame import frame
 from warden.tui.page import page
-from warden.tui.panels import NAMES, PANELS, ids
+from warden.tui.panels import NAMES, PANELS, ids, present
 from warden.tui.snapshot import read
 from warden.tui.spark import spark
 from warden.tui.text import cells, fit
@@ -110,7 +110,7 @@ def test_systemd_does_not_answer(made_up, monkeypatch):
 @pytest.mark.parametrize("zoomed", [False, True])
 def test_fills_the_screen(made_up, width, height, zoomed):
     s = read(made_up[1], made_up[0])
-    for name in NAMES:
+    for name in present(s):
         lines = picture(s, View(name, zoomed), width, height)
         assert [sum(map(cells, line)) for line in lines] == [width] * height
 
@@ -155,7 +155,7 @@ def test_keys():
             view = press(view, key, list(range(count)), 4)
         return view
     assert after("q") is None
-    assert after("tab").focus == "targets" and after("backtab").focus == after("6").focus == "events"
+    assert after("tab").focus == "agents" and after("backtab").focus == after("8").focus == "events"
     assert after("j", "j", "k").cursor(10) == 1 and after("k").cursor(10) == 0
     assert after("G").cursor(10) == 9 and after("G", "pgup").cursor(10) == 5
     assert after("G").cursor(3) == 2 and after("j", count=0).cursor(0) == 0
@@ -185,7 +185,7 @@ def test_every_page(made_up):
     (config.state / "reports/1/README.md").write_text("# Made up\n\nA made-up report.")
     conn.execute("update leases set reason = 'a made-up reason' where id = 1")
     s, found = read(conn, config), {}
-    for name in NAMES:
+    for name in present(s):
         assert len(ids(s, name)) == len(PANELS[name](s, s.at, 100)) > 0
         for item in ids(s, name):
             found[name, item] = page(conn, config, name, item)

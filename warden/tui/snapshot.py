@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from warden.config import Config
 from warden.crashes.group import groups
 from warden.rotation.candidates import LATEST, abilities, quarantined, skipped
+from warden.tui.agents import Agents, agents
 from warden.tui.cores import Core, cores
 
 EVENTS = 300
@@ -43,6 +44,7 @@ class Snapshot:
     at: float
     draining: bool
     cores: list[Core]
+    agents: Agents | None  # None without an [agent] in the settings
     heard: float | None  # when the daemon last wrote a sample or started a lease
     cpu_hours: float
     targets: list[Target]
@@ -76,6 +78,7 @@ def read(conn: sqlite3.Connection, config: Config) -> Snapshot:
     lease = conn.execute("select started_at at from leases order by id desc limit 1").fetchone()
     return Snapshot(
         at=now, draining=(config.state / "drain").exists(), cores=cores(conn, config, now),
+        agents=agents(conn, config, now),
         heard=max((row["at"] for row in (sample, lease) if row), default=None),
         cpu_hours=conn.execute("select coalesce(sum(cpu_seconds), 0) / 3600 from leases").fetchone()[0],
         targets=targets(conn, config),
