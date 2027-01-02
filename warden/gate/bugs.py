@@ -36,7 +36,11 @@ def judge(old: list[Bug], new: list[Bug], *, with_new: Hunt, with_old: Hunt, any
     problems = [f"planted bug {name(b)} is not noticed: {outcomes[name(b)].detail}" for b in missed if name(b) not in before]
     problems += [f"planted bug {name(b)} is no longer noticed: {outcomes[name(b)].detail}"
                  for b in known if still[name(b)].noticed]
+    if not only_problems:  # A merge is not reverted for what nobody could find out.
+        problems += [f"planted bug {name(b)} is not noticed, and the old harness could not be tried: {still[name(b)].detail}"
+                     for b in known if still[name(b)].cut_short]
     armed = [b for b in added if outcomes[name(b)].noticed]
     compared = [] if only_problems else [b for b in armed if not same(b.package)]
     already = anywhere(compared) if compared else {}
-    return Judgement(problems, [name(b) for b in armed], [name(b) for b in compared if not already[name(b)].noticed])
+    better = [name(b) for b in compared if not (already[name(b)].noticed or already[name(b)].cut_short)]
+    return Judgement(problems, [name(b) for b in armed], better)

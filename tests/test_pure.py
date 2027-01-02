@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 
 from warden.build.build import commit_of
+from warden.campaign import stop as stopping
+from warden.campaign import unit as units
 from warden.campaign.stats import read_stats
 from warden.config import load
 from warden.planted.bug import parse
@@ -21,6 +23,38 @@ let%expect_test _ =
 let%quick_test prop_x (x : int) =
 let%test_unit ("a \\"quoted\\" one" [@tags "x"]) =
 '''
+
+
+def statuses(monkeypatch, *left):
+    """What systemctl exits with, one after the other. Returns those that are left."""
+    left = list(left)
+
+    def run(args, *, check, **_):
+        done = subprocess.CompletedProcess(args, left.pop(0), "answer", "")
+        if check:
+            done.check_returncode()
+        return done
+    monkeypatch.setattr(units.subprocess, "run", run)
+    monkeypatch.setattr(units.time, "sleep", lambda _: None)
+    return left
+
+
+def test_systemd_is_asked_again(monkeypatch):
+    left = statuses(monkeypatch, 1, 1, 0, 0)
+    assert units.query("show") == "answer" and left == [0]
+    monkeypatch.setattr(units, "PATIENCE", 0)
+    statuses(monkeypatch, 1)
+    with pytest.raises(subprocess.CalledProcessError):
+        units.query("show")
+
+
+@pytest.mark.parametrize("given,unused", [((1, 0, 9), [9]), ((5, 9), [9]), ((0, 9), [9])])
+def test_stop_is_asked_again(monkeypatch, given, unused):
+    """Unless there is no such unit."""
+    monkeypatch.setattr(stopping, "ask", lambda _: False)
+    left = statuses(monkeypatch, *given)
+    stopping.stop("w-1.service", "w")
+    assert left == unused
 
 
 def test_names():

@@ -1,8 +1,11 @@
 """systemd user units, by exact name."""
 
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
+
+PATIENCE = 30  # seconds, with a systemd that does not answer
 
 
 @dataclass(frozen=True)
@@ -21,10 +24,22 @@ def systemctl(*args: str) -> str:
     ).stdout
 
 
+def query(*args: str) -> str:
+    """Only for questions, as it asks again: a switch to another NixOS breaks the connection for a moment."""
+    until = time.time() + PATIENCE
+    while True:
+        try:
+            return systemctl(*args)
+        except subprocess.CalledProcessError:
+            if time.time() >= until:
+                raise
+        time.sleep(1)
+
+
 def show(name: str) -> Unit:
     """Also answers for a unit that does not exist: it is not active."""
-    text = systemctl("show", name, "-p",
-                     "ActiveState,MainPID,Result,ExecMainStatus,ControlGroup,CPUUsageNSec")
+    text = query("show", name, "-p",
+                 "ActiveState,MainPID,Result,ExecMainStatus,ControlGroup,CPUUsageNSec")
     p = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
     pids = frozenset()
     if group := p.get("ControlGroup"):
@@ -42,7 +57,7 @@ def show(name: str) -> Unit:
 
 def manager() -> str:
     """Differs after a reboot or a restart of the user's systemd, which end every unit."""
-    return systemctl("show", "-p", "UserspaceTimestampMonotonic").strip() + " " + Path(
+    return query("show", "-p", "UserspaceTimestampMonotonic").strip() + " " + Path(
         "/proc/sys/kernel/random/boot_id").read_text().strip()
 
 

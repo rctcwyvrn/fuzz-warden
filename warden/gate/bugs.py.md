@@ -20,9 +20,12 @@ with_old: the old harness, with the new planted bugs (see probe)
 a new bug that the new harness misses twice is a problem
 an old bug that it misses twice is a problem, unless the old harness misses it too
 better: new bugs that the new harness notices and the old one misses
+an outcome of the old harness that was cut short never speaks for the change: it is no miss, and for an old bug a problem
+with only_problems, which is for probation, it is no problem either
 ```
 
 ```test
+untried   # tests/test_gate.py::test_judge_when_the_old_harness_could_not_be_tried
 lost, unlucky, never, unarmed, better   # tests/test_gate.py::test_judge_bugs
 ```
 

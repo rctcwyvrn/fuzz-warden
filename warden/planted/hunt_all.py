@@ -1,6 +1,7 @@
 """Hunts many planted bugs, several at once."""
 
 import subprocess
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -12,7 +13,18 @@ from warden.planted.hunt import Outcome, hunt, one_target
 from warden.planted.seeds import seeds
 
 SEED_SECONDS = 60
-FAILURES = (OSError, RuntimeError, ValueError, subprocess.SubprocessError)
+PASSING = (OSError, subprocess.SubprocessError)  # the machine's fault, and perhaps over soon
+FAILURES = (*PASSING, RuntimeError, ValueError)
+PAUSE = 10
+
+
+def twice[T](work: Callable[[], T]) -> T:
+    """Once more if something around it fails."""
+    try:
+        return work()
+    except PASSING:
+        time.sleep(PAUSE)
+        return work()
 
 
 def hunt_all(config: Config, found: list[Bug], built: dict[str, Path | None], seconds: float,
@@ -23,7 +35,7 @@ def hunt_all(config: Config, found: list[Bug], built: dict[str, Path | None], se
     def prepare(package: str, key: str) -> Path:
         with cores.one() as cpu:
             clean = built[package]
-            return seeds(config, package, one_target(package, clean, key), clean, cpu, SEED_SECONDS)
+            return twice(lambda: seeds(config, package, one_target(package, clean, key), clean, cpu, SEED_SECONDS))
 
     def run(bug: Bug) -> Outcome:
         with_bug, clean = built[f"{bug.package}/{bug.name}"], built[bug.package]
@@ -32,9 +44,9 @@ def hunt_all(config: Config, found: list[Bug], built: dict[str, Path | None], se
         try:
             start = inputs[bug.key].result()
             with cores.one() as cpu:
-                return hunt(config, bug, with_bug, clean, start, cpu, seconds)
+                return twice(lambda: hunt(config, bug, with_bug, clean, start, cpu, seconds))
         except FAILURES as error:  # The others still get their turn.
-            return Outcome(False, 0, str(error))
+            return Outcome(False, 0, str(error), cut_short=isinstance(error, PASSING))
 
     outcomes = {}
     with ThreadPoolExecutor(cores.count) as pool:

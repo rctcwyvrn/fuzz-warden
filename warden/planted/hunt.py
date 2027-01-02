@@ -19,6 +19,7 @@ class Outcome:
     noticed: bool
     seconds: float
     detail: str
+    cut_short: bool = False  # by an error around it, so that it does not show that the bug is missed
 
 
 def one_target(package: str, store_path: Path, key: str) -> Target:

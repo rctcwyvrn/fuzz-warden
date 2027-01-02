@@ -15,9 +15,11 @@ built: of the probe commit, which is the old harness with the new bugs
 ```ensures
 noticed if any target of the old harness fails with the bug and passes without it
 a bug that is noticed is not hunted again with the next target
+cut_short if no target notices it and one of them could not be tried
 ```
 
 ```test
+untried: (the first target cut short, the next ones miss it) => cut_short   # tests/test_gate.py::test_anywhere_remembers_what_was_cut_short
 another: (a bug that names a target that does not exist) => noticed by another target   # tests/test_gate.py::test_anywhere
 ```
 

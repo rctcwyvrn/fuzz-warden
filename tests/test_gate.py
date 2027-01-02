@@ -158,6 +158,19 @@ def test_judge_bugs(new, old, same, expected):
     assert (got.armed, got.better) == expected[1:]
 
 
+def test_judge_when_the_old_harness_could_not_be_tried():
+    """It may have noticed the bug, so that speaks against the change, but is no reason to revert one."""
+    def broken(found):
+        return {f"{b.package}/{b.name}": Outcome(False, 0, "systemd is away", cut_short=True) for b in found}
+
+    def ask(new, **more):
+        return judge([bug("a")], [bug("a"), bug("b")], with_new=new, with_old=broken, anywhere=broken, same=lambda _: False, **more)
+    assert ask(hunts("ab")) == Judgement([], ["p/b"], [])
+    [problem] = ask(hunts("b")).problems
+    assert "could not be tried: systemd is away" in problem
+    assert ask(hunts("b"), only_problems=True).problems == []
+
+
 def test_conclude():
     none, few, many = (Comparison([], frozenset(b), frozenset()) for b in ("", "ab", "abc"))
     nothing = Judgement([], [], [])
@@ -218,3 +231,15 @@ def test_anywhere(monkeypatch):
     got = anywhere(None, [bug("a"), bug("b")], {"p": "old"}, 1)
     assert not got["p/a"].noticed and got["p/b"].noticed
     assert hunted == [[("a", "p/x"), ("b", "p/x")], [("a", "p/y"), ("b", "p/y")], [("a", "p/z")]]
+
+
+def test_anywhere_remembers_what_was_cut_short(monkeypatch):
+    """A later target that misses the bug does not make up for it, and one that notices it does."""
+    targets = [type("T", (), {"key": f"p/{n}"}) for n in "xy"]
+    def hunt_all(_, found, *__):
+        return {f"p/{b.name}": Outcome(b.name == "b" and b.key == "p/y", 1, b.key, cut_short=b.key == "p/x") for b in found}
+    monkeypatch.setattr(elsewhere, "discover", lambda *_: targets)
+    monkeypatch.setattr(elsewhere, "hunt_all", hunt_all)
+    got = anywhere(None, [bug("a"), bug("b")], {"p": "old"}, 1)
+    assert got["p/a"].cut_short and got["p/a"].detail == "p/x"
+    assert got["p/b"].noticed and not got["p/b"].cut_short

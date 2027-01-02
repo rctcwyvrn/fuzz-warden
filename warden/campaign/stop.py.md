@@ -13,9 +13,11 @@ def stop(unit: str, prefix: str) -> None
 refuses names without the prefix, and patterns
 returns when the unit has ended, or after systemd gave up
 afl-fuzz gets the chance to write its last stats
+a systemd that does not answer is asked again, for as long as unit.PATIENCE
 ```
 
 ```test
+again: (systemd fails once) => asked again; (no such unit) => asked once   # tests/test_pure.py::test_stop_is_asked_again
 others: (sshd.service) => ValueError   # tests/test_daemon.py::test_stop_refuses_others
 last_stats: (stopped 5 s after the last stats) => they are newer   # tests/test_gate.py::test_short_has_the_last_stats
 ```

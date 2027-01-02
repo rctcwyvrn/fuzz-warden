@@ -128,6 +128,8 @@ The harness repository describes the unpatched libraries in `nix/stock.nix`. Nob
   a test that breaks it on purpose.
 - **Another binary never resumes a campaign.** The directory of a campaign is derived from the store path.
 - **Record before starting.** No fuzzer may run that the store does not know.
+- **A failed call to systemd says nothing about a unit**: a deploy breaks the connection for a moment. Ask with `query`,
+  and never count a hunt that was cut short as a bug that was missed.
 - **The exit status decides if a replay passes.** One that was killed prints the same as one that passes.
 - **Replays have limits** of time and memory. Some inputs allocate many gigabytes.
 - **The store has rules of its own**: partial unique indices forbid two leases on a core. Keep such rules there.

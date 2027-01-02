@@ -23,5 +23,8 @@ def anywhere(config: Config, found: list[Bug], built: dict[str, Path | None], se
     for number in range(max(map(len, names.values()), default=0)):
         left = [dataclasses.replace(b, target=names[b.package][number], message=ANYTHING) for b in found
                 if not outcomes[f"{b.package}/{b.name}"].noticed and number < len(names.get(b.package, ()))]
-        outcomes |= hunt_all(config, left, built, seconds, on_end)
+        for name, outcome in hunt_all(config, left, built, seconds, on_end).items():
+            # A target that could not be tried might have noticed it, whatever the next ones do.
+            if outcome.noticed or not outcomes[name].cut_short:
+                outcomes[name] = outcome
     return outcomes

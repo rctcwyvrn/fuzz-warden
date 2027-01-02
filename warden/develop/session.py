@@ -10,7 +10,7 @@ from warden.agent.outcome import Outcome
 from warden.agent.run import Session, run
 from warden.build.attempt import attempt as build
 from warden.campaign.stop import stop
-from warden.campaign.unit import systemctl
+from warden.campaign.unit import query
 from warden.config import Config
 from warden.develop.workspace import Workspace, prepare
 
@@ -27,7 +27,7 @@ def listed(**fields: dict) -> dict:
 
 def sweep(prefix: str) -> None:
     """Stops what the session's tools have left."""
-    for line in systemctl("list-units", "--all", "--plain", "--no-legend", f"{prefix}-*.service").splitlines():
+    for line in query("list-units", "--all", "--plain", "--no-legend", f"{prefix}-*.service").splitlines():
         stop(line.split()[0], prefix)
 
 

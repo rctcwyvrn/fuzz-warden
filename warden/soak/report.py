@@ -36,7 +36,7 @@ def report(conn: sqlite3.Connection, config: Config, since: float) -> str:
     used = sum(min(l["ended_at"] or now, now) - max(l["started_at"], since) for l in leases)
     share = used / ((now - since) * len(config.cores))
     known = {l["unit"] for l in conn.execute(LIVE)}
-    listed = units.systemctl(
+    listed = units.query(
         "list-units", "--plain", "--no-legend", "--state=active", f"{config.unit_prefix}-*.service")
     # The daemon's own unit has no numbers.
     ours = re.compile(rf"{re.escape(config.unit_prefix)}-\d+-\d+\.service")

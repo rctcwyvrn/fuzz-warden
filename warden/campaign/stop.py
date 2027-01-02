@@ -7,9 +7,11 @@ import subprocess
 import time
 from pathlib import Path
 
+from warden.campaign import unit as units
 from warden.campaign.unit import show
 
-PATIENCE = 20
+PATIENCE = 20  # with afl-fuzz
+NOT_LOADED = 5  # the exit status of systemctl if there is no such unit
 
 
 def ask(unit: str) -> bool:
@@ -31,4 +33,7 @@ def stop(unit: str, prefix: str) -> None:
         until = time.time() + PATIENCE
         while show(unit).active and time.time() < until:
             time.sleep(0.1)
-    subprocess.run(["systemctl", "--user", "stop", unit], check=False, capture_output=True, timeout=90)
+    until = time.time() + units.PATIENCE
+    while subprocess.run(["systemctl", "--user", "stop", unit], check=False, capture_output=True,
+                         timeout=90).returncode not in (0, NOT_LOADED) and time.time() < until:
+        time.sleep(1)

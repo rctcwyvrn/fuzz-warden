@@ -5,6 +5,8 @@ name: hunt
 Fuzzes one planted bug on one core, until the check that it is for notices it or the time is up.
 
 ```py-sig
+@dataclass(frozen=True)
+class Outcome: noticed: bool; seconds: float; detail: str; cut_short: bool = False
 def hunt(config: Config, bug: Bug, planted: Path, clean: Path, inputs: Path, cpu: int, seconds: float) -> Outcome
 ```
 
@@ -18,6 +20,7 @@ nothing else uses the core, or the state directory
 noticed only if a crash replays with the bug's message, and passes without the bug
 the fuzzer has ended
 detail is the crash, or why nothing counted
+never returns an outcome that was cut short: it raises, and hunt_all makes the outcome
 ```
 
 ## Implementation
